@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ngành Chứng Khoán — Dashboard</title>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@2.3.0/dist/chartjs-chart-treemap.min.js"></script>
+<style>
+:root {
+  --bg: #F0F2F5;
+  --card: #FFFFFF;
+  --hdr: #1B2A3B;
+  --accent: #117896;
+  --accent2: #ED921C;
+  --accent3: #5B5EA6;
+  --green: #3BAB65;
+  --red: #E84D4F;
+  --text: #2E2E2E;
+  --muted: #6B7280;
+  --border: #E0E4EA;
+  --shadow: 0 1px 4px rgba(0,0,0,0.09);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);margin:0;padding:0;color:var(--text);min-width:1280px;font-size:13px}
+/* HEADER */
+#hdr{background:#FFFFFF;color:#1A1A1A;padding:0 24px;height:64px;display:flex;align-items:center;gap:0;position:sticky;top:0;z-index:100;box-shadow:0 1px 8px rgba(0,0,0,.12);border-bottom:3px solid #E8192C}
+/* Brand */
+.hdr-brand{display:flex;flex-direction:column;justify-content:center;padding-right:22px;border-right:1px solid #E5E5E5;flex-shrink:0;min-width:180px}
+.logo{font-size:0;line-height:1;display:flex;align-items:center;gap:0}
+.logo-tc{color:#E8192C;font-weight:900;font-size:17px;letter-spacing:-.3px}
+.logo-sec{color:#1A1A1A;font-weight:900;font-size:17px;letter-spacing:-.3px}
+.logo-diamond{color:#E8192C;font-size:14px;letter-spacing:-3px;margin-left:6px;line-height:1}
+.logo-sub{font-size:9px;font-weight:700;color:rgba(0,0,0,.35);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+/* Title */
+.hdr-center{flex:1;padding:0 22px;border-right:1px solid #E5E5E5}
+.hdr-report{font-size:14px;font-weight:800;color:#1A1A1A;letter-spacing:.4px;line-height:1.2}
+.hdr-report-sub{font-size:9.5px;color:rgba(0,0,0,.45);margin-top:2px;font-style:italic;letter-spacing:.3px}
+/* Meta + actions */
+.hdr-right{display:flex;align-items:center;gap:10px;padding-left:20px;flex-shrink:0}
+.badge{background:rgba(232,25,44,.08);border:1px solid rgba(232,25,44,.5);color:#E8192C;padding:3px 11px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.hbtn{background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.15);color:#444;padding:5px 13px;border-radius:3px;cursor:pointer;font-size:11px;font-weight:600;transition:all .15s;letter-spacing:.2px}
+.hbtn:hover{background:rgba(0,0,0,.08);color:#1A1A1A}.hbtn.p{background:#E8192C;border-color:#C4101F;color:#fff}.hbtn.p:hover{background:#C4101F}
+/* SECTION HEADERS */
+.sh{font-size:9.5px;font-weight:800;color:#4A6080;text-transform:uppercase;letter-spacing:1.5px;margin:20px 0 10px;padding:7px 14px;border-left:3px solid var(--accent);background:linear-gradient(90deg,#EBF3F8 0%,rgba(235,243,248,0) 70%);display:flex;align-items:center;gap:10px;border-radius:0 4px 4px 0}
+.sh::before{display:none}
+/* UPLOAD */
+#upload{padding:24px;display:flex;justify-content:center;align-items:center;min-height:calc(100vh - 50px)}
+#dz{border:2px dashed var(--accent);border-radius:12px;padding:56px 80px;text-align:center;background:#fff;cursor:pointer;max-width:500px;width:100%;transition:all .2s}
+#dz:hover,#dz.over{border-color:var(--accent2);background:#f0f8fb}
+#dz .ico{font-size:50px;margin-bottom:14px}
+#dz h3{margin:0 0 8px;font-size:18px;color:var(--hdr)}
+#dz p{margin:0 0 18px;color:var(--muted);font-size:13px}
+#dz .hint{font-size:11px;color:#aaa;margin-top:6px}
+#fi{display:none}
+.ubtn{background:var(--accent);color:#fff;border:none;padding:9px 26px;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}
+.ubtn:hover{background:#0e6577}
+/* LOADING */
+#ld{display:none;position:fixed;inset:0;background:rgba(27,42,59,.55);z-index:999;justify-content:center;align-items:center;flex-direction:column;gap:14px;color:#fff;font-size:15px}
+#ld.show{display:flex}
+.spin{width:46px;height:46px;border:4px solid rgba(255,255,255,.2);border-top-color:var(--accent2);border-radius:50%;animation:sp .75s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* DASHBOARD */
+#dash{display:none;padding:14px 18px 32px}
+#dash.show{display:block}
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.kc{background:var(--card);border-radius:6px;padding:12px 14px;box-shadow:var(--shadow);border-left:4px solid var(--accent);position:relative;overflow:hidden}
+.kc:nth-child(2){border-left-color:var(--accent2)}.kc:nth-child(3){border-left-color:var(--accent3)}.kc:nth-child(4){border-left-color:var(--green)}.kc:nth-child(5){border-left-color:var(--red)}
+.kc .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600;margin-bottom:4px}
+.kc .val{font-size:22px;font-weight:700;color:var(--hdr);line-height:1;margin-bottom:2px}
+.kc .sub{font-size:10px;color:var(--muted)}
+.kc .chg{font-size:10px;font-weight:600;margin-top:3px}
+.kc .chg.up{color:var(--green)}.kc .chg.dn{color:var(--red)}
+.kc .ico{position:absolute;right:10px;top:10px;font-size:26px;opacity:.12}
+/* SECTION HEADER */
+.sh{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:18px 0 10px;padding-bottom:5px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:8px}
+.sh::before{content:'';width:4px;height:14px;background:var(--accent);border-radius:2px;flex-shrink:0}
+/* CARD */
+.card{background:var(--card);border-radius:6px;padding:13px 15px;box-shadow:var(--shadow)}
+.ct{font-size:11px;font-weight:700;color:#333;margin-bottom:2px;line-height:1.3}
+.cs{font-size:10px;color:var(--muted);margin-bottom:8px}
+.cc{position:relative}.cc canvas{display:block}
+/* DONUTS ROW */
+.donuts-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.kpi4-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kc4{background:var(--card);border-radius:6px;padding:10px 14px;box-shadow:var(--shadow);text-align:center}
+.kc4 .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.3px;margin-bottom:4px}
+.kc4 .val{font-size:18px;font-weight:700;color:var(--hdr)}
+.kc4 .sub{font-size:10px;color:var(--muted);margin-top:2px}
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.g21{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-bottom:10px}
+.fw{margin-bottom:10px}
+/* TABLE */
+.tw{overflow-x:auto;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead tr{background:var(--hdr);color:#fff}
+thead th{padding:7px 9px;text-align:right;font-weight:600;font-size:10px;white-space:nowrap}
+thead th:first-child,thead th:nth-child(2),thead th:nth-child(3){text-align:left}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:hover{background:#F4F9FC}
+tbody tr:nth-child(even){background:#FAFBFC}
+tbody tr:nth-child(even):hover{background:#F0F7FC}
+tbody td{padding:6px 9px;text-align:right;white-space:nowrap}
+tbody td:first-child,tbody td:nth-child(2),tbody td:nth-child(3){text-align:left}
+tbody td:first-child{font-weight:700;color:var(--accent)}
+.pos{color:var(--green);font-weight:600}.neg{color:var(--red);font-weight:600}
+/* FILTER */
+.fr{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.fr label{font-size:11px;color:var(--muted);font-weight:500}
+.fs{border:1px solid var(--border);border-radius:4px;padding:4px 9px;font-size:11px;color:var(--text);background:#fff;cursor:pointer}
+.fs:focus{outline:none;border-color:var(--accent)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#b8c3ce;border-radius:3px}
+/* ── TAB NAVIGATION ── */
+#tabnav{background:var(--card);border-bottom:2px solid var(--border);display:none;position:sticky;top:64px;z-index:90;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow-x:auto;white-space:nowrap}
+#tabnav.show{display:block}
+.tab{display:inline-block;background:none;border:none;padding:10px 22px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;transition:all .15s}
+.tab:hover{color:var(--text);background:var(--bg)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);background:#fff}
+/* ── EXTRA PAGES ── */
+.pg{display:none;padding:14px 18px 32px}
+.pg.show{display:block}
+.pg-empty{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px;background:var(--card);border-radius:8px;margin:20px 0}
+/* PROFILE KPI */
+#pro-kpi{display:none}
+.pro-kc{background:var(--card);border-radius:6px;padding:10px 14px;box-shadow:var(--shadow);border-left:4px solid var(--accent)}
+.pro-kc:nth-child(2){border-left-color:var(--accent2)}.pro-kc:nth-child(3){border-left-color:var(--accent3)}.pro-kc:nth-child(4){border-left-color:var(--green)}.pro-kc:nth-child(5){border-left-color:var(--red)}
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<div id="hdr">
+  <div class="hdr-brand">
+    <div class="logo"><span class="logo-tc">TECHCOM</span><span class="logo-sec">SECURITIES</span><span class="logo-diamond">◆◆</span></div>
+    <div class="logo-sub">Research</div>
+  </div>
+  <div class="hdr-center">
+    <div class="hdr-report">NGÀNH CHỨNG KHOÁN VIỆT NAM</div>
+    <div class="hdr-report-sub">Vietnam Securities Sector — <span id="hdr-period">Periodic Update</span></div>
+  </div>
+  <div class="hdr-right">
+    <span class="badge" id="hdr-badge">—</span>
+    <button class="hbtn" id="btn-reload" onclick="reloadFile()" style="display:none">↺ Reload</button>
+    <button class="hbtn p" id="btn-upload" onclick="showUpload()">↑ Upload Excel</button>
+  </div>
+</div>
+<!-- TAB NAVIGATION (shown after file loaded) -->
+<div id="tabnav">
+  <button class="tab active" data-tab="dash" onclick="switchTab('dash')">📊 Tổng Quan Ngành</button>
+  <button class="tab" data-tab="lon" onclick="switchTab('lon')">🏆 Top 10 CTCK Lớn</button>
+  <button class="tab" data-tab="vua" onclick="switchTab('vua')">📈 CTCK Vừa</button>
+  <button class="tab" data-tab="nho" onclick="switchTab('nho')">📉 CTCK Nhỏ</button>
+  <button class="tab" data-tab="profile" onclick="switchTab('profile')">🔍 Profile CTCK</button>
+</div>
+<!-- LOADING -->
+<div id="ld"><div class="spin"></div><div>Đang xử lý dữ liệu...</div></div>
+<!-- UPLOAD -->
+<div id="upload">
+  <div id="dz">
+    <div class="ico">📂</div>
+    <h3>Tải lên file dữ liệu</h3>
+    <p>Kéo thả file Excel vào đây hoặc nhấn nút bên dưới</p>
+    <button class="ubtn" onclick="document.getElementById('fi').click()">Chọn file Excel</button>
+    <div class="hint">NganhCK_DulieuFiin_v02.xlsx</div>
+    <input type="file" id="fi" accept=".xlsx,.xls" onchange="handleFile(event)">
+  </div>
+</div>
+<!-- DASHBOARD -->
+<div id="dash">
+  <!-- KPI -->
+  <div class="kpi-row">
+    <div class="kc"><div class="ico">🏛️</div><div class="lbl">Số CTCK</div><div class="val" id="k-ctck">—</div><div class="sub" id="k-ctck-s">công ty</div></div>
+    <div class="kc"><div class="ico">💰</div><div class="lbl">Tổng Tài Sản Ngành</div><div class="val" id="k-tts">—</div><div class="sub" id="k-tts-s">nghìn tỷ đồng</div><div class="chg" id="k-tts-c"></div></div>
+    <div class="kc"><div class="ico">📈</div><div class="lbl">LNST Ngành</div><div class="val" id="k-lnst">—</div><div class="sub" id="k-lnst-s">tỷ đồng</div><div class="chg" id="k-lnst-c"></div></div>
+    <div class="kc"><div class="ico">💳</div><div class="lbl">Dư Nợ Margin Ngành</div><div class="val" id="k-margin">—</div><div class="sub" id="k-margin-s">nghìn tỷ đồng</div></div>
+    <div class="kc"><div class="ico">📊</div><div class="lbl">P/E / P/B Trung Bình</div><div class="val" id="k-pe">—</div><div class="sub" id="k-pb-s">— x P/B</div></div>
+  </div>
+  <!-- FILTER -->
+  <div class="fr">
+    <label>📅 Năm:</label>
+    <select class="fs" id="f-year" onchange="onFilterChange()"><option value="">-- Chọn năm --</option></select>
+    <label style="margin-left:8px">📆 Quý:</label>
+    <select class="fs" id="f-period" onchange="onFilterChange()">
+      <option value="5">Năm (Annual)</option>
+      <option value="1">Q1</option>
+      <option value="2">Q2</option>
+      <option value="3">Q3</option>
+      <option value="4">Q4</option>
+      <option value="6">6 tháng (H1)</option>
+      <option value="9">9 tháng (9T)</option>
+    </select>
+    <span id="f-period-lbl" style="font-size:11px;color:var(--accent);font-weight:700;padding:3px 10px;background:#e8f4f8;border-radius:4px;margin-left:4px">—</span>
+    <label style="margin-left:12px">👥 Top CTCK:</label>
+    <select class="fs" id="f-top" onchange="redraw()">
+      <option value="10">Top 10</option><option value="15">Top 15</option><option value="20">Top 20</option><option value="0">Tất cả</option>
+    </select>
+  </div>
+
+  <!-- 1. TỔNG QUAN -->
+  <div class="sh">1. TỔNG QUAN</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Số Lượng CTCK — Niêm Yết vs Chưa Niêm Yết</div><div class="cs" id="s-ctck-donut">Theo kỳ được chọn</div>
+      <div class="cc" style="height:280px"><canvas id="c-ctck-donut"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Quy Mô CTCK Toàn Ngành — Vốn Hóa (niêm yết) & Tổng Tài Sản (chưa niêm yết)</div>
+      <div class="cs">Niêm yết: vốn hóa (TCBS TCA, 14/05/2025) — Chưa niêm yết: tổng tài sản (Excel, màu nhạt hơn)</div>
+      <div class="cc" style="height:280px"><canvas id="c-treemap"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Tổng Tài Sản Ngành — Tỷ Trọng Theo CTCK</div><div class="cs" id="s-tts-donut">Tỷ đồng</div>
+      <div class="cc" style="height:280px"><canvas id="c-tts-donut"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Tổng Dư Nợ Cho Vay Và Vốn Chủ Sở Hữu Hàng Quý</div><div class="cs">Nghìn tỷ đồng | Toàn ngành</div>
+      <div class="cc" style="height:280px"><canvas id="c-margin-vcsh-q"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 2. THỊ PHẦN -->
+  <div class="sh">2. THỊ PHẦN</div>
+  <div class="donuts-row">
+    <div class="card">
+      <div class="ct">Thị Phần Môi Giới</div><div class="cs" id="s-brk">Giá trị giao dịch</div>
+      <div class="cc" style="height:200px"><canvas id="c-brk"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Thị Phần Tư Vấn Trái Phiếu</div><div class="cs" id="s-bond">Giá trị tư vấn phát hành</div>
+      <div class="cc" style="height:200px"><canvas id="c-bond"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Thị Phần Giao Dịch TPRL</div><div class="cs" id="s-bondpp">Giá trị giao dịch PP</div>
+      <div class="cc" style="height:200px"><canvas id="c-bondpp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Thị Phần Cho Vay Margin</div><div class="cs" id="s-margin">Dư nợ cho vay</div>
+      <div class="cc" style="height:200px"><canvas id="c-margin-donut"></canvas></div>
+    </div>
+  </div>
+  <div class="kpi4-row">
+    <div class="kc4"><div class="lbl">Tổng Giá Trị Giao Dịch MG</div><div class="val" id="k4-brk">—</div><div class="sub">Tỷ đồng (kỳ gần nhất)</div></div>
+    <div class="kc4"><div class="lbl">Tổng GT Tư Vấn TP</div><div class="val" id="k4-bond">—</div><div class="sub">Tỷ đồng (kỳ gần nhất)</div></div>
+    <div class="kc4"><div class="lbl">Tổng GT Giao Dịch TPRL</div><div class="val" id="k4-bondpp">—</div><div class="sub">Tỷ đồng (kỳ gần nhất)</div></div>
+    <div class="kc4"><div class="lbl">Tổng Dư Nợ Margin</div><div class="val" id="k4-margin">—</div><div class="sub">Tỷ đồng (kỳ gần nhất)</div></div>
+  </div>
+
+  <!-- 3. KẾT QUẢ KINH DOANH -->
+  <div class="sh">3. KẾT QUẢ KINH DOANH HÀNG QUÝ</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Doanh Thu Hoạt Động Hàng Quý</div><div class="cs">Tỷ đồng | Cột: tổng ngành | Đường: tăng trưởng YoY</div>
+      <div class="cc" style="height:220px"><canvas id="c-dt-q"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Lợi Nhuận Hoạt Động Hàng Quý</div><div class="cs">Tỷ đồng | Cột: tổng ngành | Đường: tăng trưởng YoY</div>
+      <div class="cc" style="height:220px"><canvas id="c-lnhd-q"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Lợi Nhuận Sau Thuế Hàng Quý</div><div class="cs">Tỷ đồng | Cột: tổng ngành | Đường: tăng trưởng YoY</div>
+      <div class="cc" style="height:220px"><canvas id="c-lnst-q"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Cơ Cấu Lợi Nhuận Theo Lĩnh Vực Kinh Doanh Hàng Quý</div><div class="cs">% đóng góp vào LNHD | Tự doanh / Margin / Môi giới / Tư vấn / Lưu ký</div>
+      <div class="cc" style="height:220px"><canvas id="c-lncc-q"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Doanh Thu Hoạt Động Hàng Quý — Top 5 CTCK có DT lớn nhất</div><div class="cs">Tỷ đồng | Nhóm theo quý</div>
+      <div class="cc" style="height:240px"><canvas id="c-dt-top5"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">LNST Hàng Quý — Top 5 CTCK có lợi nhuận lớn nhất</div><div class="cs">Tỷ đồng | Nhóm theo quý</div>
+      <div class="cc" style="height:240px"><canvas id="c-lnst-top5"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 4. CƠ CẤU DT & LN PER COMPANY -->
+  <div class="sh">4. CƠ CẤU DOANH THU & LỢI NHUẬN — TOP CTCK</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Cơ Cấu Doanh Thu Theo Lĩnh Vực Kinh Doanh — Top CTCK</div><div class="cs">Tỷ đồng | Tự doanh / Margin / Môi giới / Tư vấn / Lưu ký</div>
+      <div class="cc" style="height:240px"><canvas id="c-rev-stack"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Cơ Cấu Lợi Nhuận Theo Lĩnh Vực Kinh Doanh — Top CTCK</div><div class="cs">Tỷ đồng | Tự doanh / Margin / Môi giới / Tư vấn / Lưu ký</div>
+      <div class="cc" style="height:240px"><canvas id="c-lncc-stack"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">LNST & Tăng Trưởng YoY Lũy Kế 4 Quý — Top CTCK</div><div class="cs">Tỷ đồng | Đường: % tăng trưởng YoY</div>
+      <div class="cc" style="height:220px"><canvas id="c-lnst-co"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Lãi Tự Doanh (%) Lũy Kế 4 Quý — Top CTCK</div><div class="cs">% lợi nhuận tự doanh / tổng đầu tư</div>
+      <div class="cc" style="height:220px"><canvas id="c-tdoanh"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">ROA và ROE Lũy Kế 4 Quý — Top 10 CTCK có TTS lớn nhất</div><div class="cs">Kích thước bong bóng = Tổng tài sản</div>
+      <div class="cc" style="height:240px"><canvas id="c-scatter"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Chi Phí Huy Động Bình Quân — Top CTCK</div><div class="cs">% / năm | Lãi suất cho vay margin vs chi phí vốn</div>
+      <div class="cc" style="height:240px"><canvas id="c-cof"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 5. CƠ CẤU TÀI SẢN & NGUỒN VỐN -->
+  <div class="sh">5. CƠ CẤU TÀI SẢN & NGUỒN VỐN</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Tổng Tài Sản và Vốn Chủ Sở Hữu — Top CTCK</div><div class="cs">Tỷ đồng | Kỳ gần nhất</div>
+      <div class="cc" style="height:220px"><canvas id="c-tts-vcsh"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Cơ Cấu Tài Sản — Top CTCK</div><div class="cs">% | Tiền / Đầu tư ngắn hạn / Margin / Đầu tư dài hạn / TSCD / Khác</div>
+      <div class="cc" style="height:220px"><canvas id="c-asset-struct"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Cơ Cấu Nguồn Vốn — Top CTCK</div><div class="cs">% | VCSH / Nợ ngắn hạn / Nợ dài hạn / Nợ khác</div>
+      <div class="cc" style="height:240px"><canvas id="c-liab-struct"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Hệ Số D/E — Top CTCK</div><div class="cs">Lần | Kỳ gần nhất</div>
+      <div class="cc" style="height:240px"><canvas id="c-de"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Dư Nợ Margin / Vốn Chủ Sở Hữu — Top CTCK</div><div class="cs">Lần | Kỳ gần nhất</div>
+      <div class="cc" style="height:200px"><canvas id="c-margin-vcsh"></canvas></div>
+    </div>
+    <div class="card" style="visibility:hidden"></div>
+  </div>
+
+  <!-- 6. NHÂN SỰ & VẬN HÀNH -->
+  <div class="sh">6. NHÂN SỰ & HIỆU QUẢ VẬN HÀNH</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">LN Trước Thuế Trên Nhân Viên Lũy Kế 4 Quý — Top CTCK</div><div class="cs">Tỷ đồng/người | Cột: LNTT | Đường: LNTT/nhân viên</div>
+      <div class="cc" style="height:220px"><canvas id="c-lntt-emp"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">CIR Lũy Kế 4 Quý — Top 10 CTCK có TTS lớn nhất</div><div class="cs">% | Chi phí / Doanh thu hoạt động</div>
+      <div class="cc" style="height:220px"><canvas id="c-cir"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 7. ĐỊNH GIÁ -->
+  <div class="sh">7. ĐỊNH GIÁ — TOP 10 CTCK NIÊM YẾT</div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">P/E Của 10 CTCK Niêm Yết Có TTS Lớn Nhất</div><div class="cs">Lần | Kỳ gần nhất</div>
+      <div class="cc" style="height:220px"><canvas id="c-pe"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">P/B Của 10 CTCK Niêm Yết Có TTS Lớn Nhất</div><div class="cs">Lần | Kỳ gần nhất</div>
+      <div class="cc" style="height:220px"><canvas id="c-pb"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TCA TABLE -->
+  <div class="sh">VỐN HÓA & ĐỊNH GIÁ LIVE — DỮ LIỆU TCA (Cập nhật: 07/05/2025)</div>
+  <div class="card fw">
+    <div class="ct" style="margin-bottom:8px">Bảng Vốn Hóa Thị Trường — Ngành Chứng Khoán Niêm Yết (TCBS TCA, 14/05/2025)</div>
+    <div class="tw">
+      <table id="tbl-tca">
+        <thead><tr>
+          <th style="text-align:center">#</th>
+          <th style="text-align:left">Mã</th>
+          <th style="text-align:left">Tên Công Ty</th>
+          <th>Vốn Hóa (tỷ)</th>
+          <th>P/E (lần)</th>
+          <th>P/B (lần)</th>
+        </tr></thead>
+        <tbody id="tca-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HMTD -->
+  <div class="sh">HUY ĐỘNG VỐN NƯỚC NGOÀI</div>
+  <div class="card fw">
+    <div class="ct">Hạn Mức Tín Dụng Nước Ngoài — Các CTCK</div><div class="cs" id="s-hmtd">Triệu USD | Kỳ được chọn</div>
+    <div class="cc" style="height:280px"><canvas id="c-hmtd"></canvas></div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="sh">BẢNG TỔNG HỢP DỮ LIỆU</div>
+  <div class="card fw">
+    <div class="fr" style="margin-bottom:8px">
+      <label>Tìm kiếm:</label>
+      <input type="text" id="tbl-search" placeholder="Mã CK hoặc tên..." class="fs" style="width:220px" oninput="filterTbl()">
+      <label style="margin-left:8px">Sắp xếp:</label>
+      <select class="fs" id="tbl-sort" onchange="sortTbl()">
+        <option value="tts">Tổng Tài Sản</option><option value="lnst">LNST</option>
+        <option value="dt">Doanh Thu</option><option value="roe">ROE</option><option value="pe">P/E</option>
+      </select>
+    </div>
+    <div class="tw">
+      <table id="tbl">
+        <thead><tr>
+          <th style="text-align:center">#</th>
+          <th style="text-align:left">Mã</th>
+          <th style="text-align:left">Tên Công Ty</th>
+          <th>TTS (tỷ)</th><th>VCSH (tỷ)</th><th>VĐL (tỷ)</th>
+          <th>DTHD (tỷ)</th><th>LNHD (tỷ)</th><th>LNST (tỷ)</th>
+          <th>Margin (tỷ)</th><th>ROE</th><th>ROA</th><th>D/E</th>
+          <th>P/E</th><th>P/B</th><th>CIR</th><th>Nhân viên</th>
+        </tr></thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+    <div id="tbl-info" style="font-size:10px;color:var(--muted);margin-top:6px;text-align:right"></div>
+  </div>
+</div><!-- end #dash -->
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE: TOP 10 LỚN -->
+<div id="page-lon" class="pg">
+  <div class="sh">TOP 10 CTCK LỚN — XẾP HẠNG THEO TỔNG TÀI SẢN</div>
+  <div class="kpi4-row">
+    <div class="kc4"><div class="lbl">Số CTCK</div><div class="val" id="kt-lon-cnt">—</div><div class="sub">nhóm lớn (top 10 TTS)</div></div>
+    <div class="kc4"><div class="lbl">Tổng Tài Sản</div><div class="val" id="kt-lon-tts">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">LNST Nhóm</div><div class="val" id="kt-lon-lnst">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">ROE / ROA Avg</div><div class="val" id="kt-lon-roe">—</div><div class="sub" id="kt-lon-roa">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Tổng Tài Sản & VCSH — Top 10 Lớn</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-lon-tts"></canvas></div></div>
+    <div class="card"><div class="ct">Cơ Cấu Doanh Thu — Top 10 Lớn</div><div class="cs">Tỷ VND | Tự doanh / Margin / MG / TV / LK</div><div class="cc" style="height:220px"><canvas id="c-lon-rev"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Lợi Nhuận — Top 10 Lớn</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-lon-ln"></canvas></div></div>
+    <div class="card"><div class="ct">ROA vs ROE — Top 10 Lớn</div><div class="cs">Kích thước bong bóng = Tổng tài sản</div><div class="cc" style="height:220px"><canvas id="c-lon-bubble"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">LNST Trailing & Tăng Trưởng YoY — Top 10 Lớn</div><div class="cs">Tỷ VND | Đường: % YoY</div><div class="cc" style="height:220px"><canvas id="c-lon-lnst"></canvas></div></div>
+    <div class="card"><div class="ct">Chi Phí Huy Động & Lãi Margin — Top 10 Lớn</div><div class="cs">%/năm</div><div class="cc" style="height:220px"><canvas id="c-lon-cof"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Tài Sản (%) — Top 10 Lớn</div><div class="cs">% | Tiền / Đầu tư NH / Margin / PT / Đầu tư DH / TSCD</div><div class="cc" style="height:220px"><canvas id="c-lon-asset"></canvas></div></div>
+    <div class="card"><div class="ct">CIR Trailing (%) — Top 10 Lớn</div><div class="cs">% Chi phí / Doanh thu hoạt động</div><div class="cc" style="height:220px"><canvas id="c-lon-cir"></canvas></div></div>
+  </div>
+</div><!-- end page-lon -->
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE: CTCK VỪA -->
+<div id="page-vua" class="pg">
+  <div class="sh">CTCK VỪA — HẠNG 11–20 THEO TỔNG TÀI SẢN</div>
+  <div class="kpi4-row">
+    <div class="kc4"><div class="lbl">Số CTCK</div><div class="val" id="kt-vua-cnt">—</div><div class="sub">nhóm vừa (hạng 11–20)</div></div>
+    <div class="kc4"><div class="lbl">Tổng Tài Sản</div><div class="val" id="kt-vua-tts">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">LNST Nhóm</div><div class="val" id="kt-vua-lnst">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">ROE / ROA Avg</div><div class="val" id="kt-vua-roe">—</div><div class="sub" id="kt-vua-roa">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Tổng Tài Sản & VCSH — CTCK Vừa</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-vua-tts"></canvas></div></div>
+    <div class="card"><div class="ct">Cơ Cấu Doanh Thu — CTCK Vừa</div><div class="cs">Tỷ VND | Tự doanh / Margin / MG / TV / LK</div><div class="cc" style="height:220px"><canvas id="c-vua-rev"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Lợi Nhuận — CTCK Vừa</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-vua-ln"></canvas></div></div>
+    <div class="card"><div class="ct">ROA vs ROE — CTCK Vừa</div><div class="cs">Kích thước bong bóng = Tổng tài sản</div><div class="cc" style="height:220px"><canvas id="c-vua-bubble"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">LNST Trailing & Tăng Trưởng YoY — CTCK Vừa</div><div class="cs">Tỷ VND | Đường: % YoY</div><div class="cc" style="height:220px"><canvas id="c-vua-lnst"></canvas></div></div>
+    <div class="card"><div class="ct">Chi Phí Huy Động & Lãi Margin — CTCK Vừa</div><div class="cs">%/năm</div><div class="cc" style="height:220px"><canvas id="c-vua-cof"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Tài Sản (%) — CTCK Vừa</div><div class="cs">%</div><div class="cc" style="height:220px"><canvas id="c-vua-asset"></canvas></div></div>
+    <div class="card"><div class="ct">CIR Trailing (%) — CTCK Vừa</div><div class="cs">%</div><div class="cc" style="height:220px"><canvas id="c-vua-cir"></canvas></div></div>
+  </div>
+</div><!-- end page-vua -->
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE: CTCK NHỎ -->
+<div id="page-nho" class="pg">
+  <div class="sh">CTCK NHỎ — HẠNG 21+ THEO TỔNG TÀI SẢN</div>
+  <div class="kpi4-row">
+    <div class="kc4"><div class="lbl">Số CTCK</div><div class="val" id="kt-nho-cnt">—</div><div class="sub">nhóm nhỏ (hạng 21+)</div></div>
+    <div class="kc4"><div class="lbl">Tổng Tài Sản</div><div class="val" id="kt-nho-tts">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">LNST Nhóm</div><div class="val" id="kt-nho-lnst">—</div><div class="sub">tỷ đồng</div></div>
+    <div class="kc4"><div class="lbl">ROE / ROA Avg</div><div class="val" id="kt-nho-roe">—</div><div class="sub" id="kt-nho-roa">—</div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Tổng Tài Sản & VCSH — CTCK Nhỏ</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-nho-tts"></canvas></div></div>
+    <div class="card"><div class="ct">Cơ Cấu Doanh Thu — CTCK Nhỏ</div><div class="cs">Tỷ VND | Tự doanh / Margin / MG / TV / LK</div><div class="cc" style="height:220px"><canvas id="c-nho-rev"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Lợi Nhuận — CTCK Nhỏ</div><div class="cs">Tỷ VND</div><div class="cc" style="height:220px"><canvas id="c-nho-ln"></canvas></div></div>
+    <div class="card"><div class="ct">ROA vs ROE — CTCK Nhỏ</div><div class="cs">Kích thước bong bóng = Tổng tài sản</div><div class="cc" style="height:220px"><canvas id="c-nho-bubble"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">LNST Trailing & Tăng Trưởng YoY — CTCK Nhỏ</div><div class="cs">Tỷ VND | Đường: % YoY</div><div class="cc" style="height:220px"><canvas id="c-nho-lnst"></canvas></div></div>
+    <div class="card"><div class="ct">Chi Phí Huy Động & Lãi Margin — CTCK Nhỏ</div><div class="cs">%/năm</div><div class="cc" style="height:220px"><canvas id="c-nho-cof"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ct">Cơ Cấu Tài Sản (%) — CTCK Nhỏ</div><div class="cs">%</div><div class="cc" style="height:220px"><canvas id="c-nho-asset"></canvas></div></div>
+    <div class="card"><div class="ct">CIR Trailing (%) — CTCK Nhỏ</div><div class="cs">%</div><div class="cc" style="height:220px"><canvas id="c-nho-cir"></canvas></div></div>
+  </div>
+</div><!-- end page-nho -->
+
+<!-- ═══════════════════════════════════════════════════════════ PAGE: PROFILE -->
+<div id="page-profile" class="pg">
+  <div class="sh">PROFILE CTCK — PHÂN TÍCH TỪNG CÔNG TY</div>
+  <!-- Selector -->
+  <div class="fr" style="margin-bottom:14px;align-items:center">
+    <label style="font-weight:700;font-size:13px;color:var(--hdr)">🔍 Chọn CTCK:</label>
+    <select class="fs" id="p-ticker" style="font-size:13px;font-weight:700;min-width:280px;padding:6px 10px" onchange="drawProfile()">
+      <option value="">-- Chọn mã chứng khoán --</option>
+    </select>
+    <span id="p-company" style="font-size:12px;color:var(--muted);margin-left:8px;font-style:italic"></span>
+  </div>
+  <!-- KPI -->
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px" id="pro-kpi">
+    <div class="pro-kc"><div class="lbl" style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Tổng Tài Sản</div><div style="font-size:20px;font-weight:700;color:var(--hdr)" id="p-tts">—</div><div style="font-size:10px;color:var(--muted)" id="p-tts-s">tỷ đồng</div></div>
+    <div class="pro-kc"><div class="lbl" style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">Vốn Chủ SH</div><div style="font-size:20px;font-weight:700;color:var(--hdr)" id="p-vcsh">—</div><div style="font-size:10px;color:var(--muted)">tỷ đồng</div></div>
+    <div class="pro-kc"><div class="lbl" style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">LNST</div><div style="font-size:20px;font-weight:700;color:var(--hdr)" id="p-lnst">—</div><div style="font-size:10px;color:var(--muted)" id="p-lnst-s">tỷ đồng</div></div>
+    <div class="pro-kc"><div class="lbl" style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">ROE</div><div style="font-size:20px;font-weight:700;color:var(--hdr)" id="p-roe">—</div><div style="font-size:10px;color:var(--muted)" id="p-roe-s">—</div></div>
+    <div class="pro-kc"><div class="lbl" style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px">CIR</div><div style="font-size:20px;font-weight:700;color:var(--hdr)" id="p-cir">—</div><div style="font-size:10px;color:var(--muted)" id="p-cir-s">—</div></div>
+  </div>
+  <!-- Charts -->
+  <div id="pro-charts" style="display:none">
+    <div class="g2">
+      <div class="card"><div class="ct">Tổng Tài Sản & VCSH Hàng Quý</div><div class="cs">Tỷ VND | 20 quý gần nhất</div><div class="cc" style="height:220px"><canvas id="c-pro-tts"></canvas></div></div>
+      <div class="card"><div class="ct">Doanh Thu Hoạt Động & LNST Hàng Quý</div><div class="cs">Tỷ VND | Đường: tăng trưởng YoY DT</div><div class="cc" style="height:220px"><canvas id="c-pro-pl"></canvas></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ct">Cơ Cấu Doanh Thu Hàng Quý</div><div class="cs">Tỷ VND | Tự doanh / Margin / MG / TV / LK</div><div class="cc" style="height:220px"><canvas id="c-pro-rev"></canvas></div></div>
+      <div class="card"><div class="ct">ROE & ROA Trailing Hàng Quý</div><div class="cs">% | Trailing 4 quý</div><div class="cc" style="height:220px"><canvas id="c-pro-roe"></canvas></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ct">Cho Vay Margin & Chi Phí Huy Động</div><div class="cs">Tỷ VND | Đường: %/năm</div><div class="cc" style="height:220px"><canvas id="c-pro-margin"></canvas></div></div>
+      <div class="card"><div class="ct">CIR Trailing Hàng Quý</div><div class="cs">% | Đỏ nếu CIR > 70%</div><div class="cc" style="height:220px"><canvas id="c-pro-cir"></canvas></div></div>
+    </div>
+  </div>
+  <div id="pro-empty" style="text-align:center;padding:80px;color:var(--muted);font-size:15px;background:var(--card);border-radius:8px;margin-top:8px">
+    ← Chọn một CTCK để xem phân tích chi tiết
+  </div>
+</div><!-- end page-profile -->
+
+<script>
+// ─── CONSTANTS — City Park palette ───────────────────────────────────────────
+const COLORS=[
+  '#73B761','#4A588A','#ECC846','#CD4C46','#71AFE2','#8D6FD1','#EE9E64','#95DABB', // City Park 8
+  '#C45876','#38A0A4','#F7A330','#516D9E','#A8C66C','#E87060','#7ABFD4','#D4A0C8'  // Extended
+];
+const ACCENT='#4A588A', ACCENT2='#ECC846';
+let charts={}, D=null, rawTbl=[];
+
+// ─── TICKER COLOR MAP — City Park, fixed assignment per ticker ───────────────
+const _TMAP={}; let _TIDX=0;
+const _KCLR='#F0B49A'; // warm peach for "Khác"
+function getTclr(t){
+  if(!t||t==='Khác') return _KCLR;
+  if(!_TMAP[t]){_TMAP[t]=COLORS[_TIDX%COLORS.length];_TIDX++;}
+  return _TMAP[t];
+}
+function resetTclr(){for(const k in _TMAP)delete _TMAP[k];_TIDX=0;}
+
+// Pre-seed known tickers in fixed order → deterministic City Park color per ticker
+// TCX=#73B761  VCK=#4A588A  SSI=#ECC846  VPX=#CD4C46  VIX=#71AFE2
+// HCM=#8D6FD1  VCI=#EE9E64  VND=#95DABB  MBS=#C45876  SHS=#38A0A4 ...
+(function(){
+  const seed=['TCX','VCK','SSI','VPX','VIX','HCM','VCI','VND','MBS','SHS','TIN',
+               'BSC','VCBS','MAFC','ACBS','KIS','PSI','VNDS','BVS','TVS','VFS',
+               'APS','VDS','FPTS','IVS','ORS','SBS','CTS','MAS','TVB','EVDS'];
+  seed.forEach(t=>getTclr(t));
+})();
+
+// ─── TCA MARKET DATA (Source: TCBS TCA, 14/05/2025) ─────────────────────────
+const TCA_MARKET=[
+  {ticker:'TCX',cap:117891,pe:16.3,pb:2.6},
+  {ticker:'VCK',cap:82787, pe:19.8,pb:2.7},
+  {ticker:'SSI',cap:69253, pe:15.4,pb:1.8},
+  {ticker:'VPX',cap:51938, pe:14.0,pb:1.5},
+  {ticker:'VIX',cap:46065, pe:8.9, pb:2.1},
+  {ticker:'HCM',cap:30779, pe:24.6,pb:2.1},
+  {ticker:'VCI',cap:29494, pe:21.5,pb:1.7},
+  {ticker:'VND',cap:24813, pe:11.4,pb:1.2},
+  {ticker:'MBS',cap:19418, pe:16.7,pb:2.3},
+  {ticker:'SHS',cap:15920, pe:12.1,pb:1.3},
+  {ticker:'TIN',cap:10867, pe:8.0, pb:4.7},
+];
+
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family="'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.size=11;
+
+// ─── COLUMN MAP (0-indexed from Template sheet) ──────────────────────────────
+// A=0  B=1  C=2  D=3  E=4  F=5  G=6  H=7  I=8  J=9  K=10 L=11 M=12
+// N=13 O=14 P=15 Q=16 R=17 S=18 T=19 U=20 V=21 W=22 X=23 Y=24 Z=25
+// AA=26 AB=27 AC=28 AD=29 AE=30 AF=31 AG=32 AH=33 AI=34 AJ=35 AK=36
+// AL=37 AM=38 AN=39 AO=40 AP=41 AQ=42 AR=43 AS=44 AT=45 AU=46 AV=47
+// AW=48 AX=49 AY=50 AZ=51 BA=52 BB=53 BC=54 BD=55 BE=56 BF=57 BG=58
+// BH=59 BI=60 BJ=61 BK=62 BL=63 BM=64 BN=65 BO=66 BP=67 BQ=68 BR=69
+// BS=70 BT=71 BU=72 BV=73 BW=74 BX=75 BY=76 BZ=77 CA=78 CB=79 CC=80
+// CD=81 CE=82 CF=83 CG=84 CH=85 CI=86 CJ=87 CK=88 CL=89 CM=90 CN=91
+// CO=92 CP=93 CQ=94 CR=95 CS=96 CT=97 CU=98 CV=99 CW=100
+const COL = {
+  key:0, year:1, period:2, ticker:3, company:4,
+  cash:5, stInv:6,
+  margin:10,          // K: Margin lending (include advances)
+  receivables:12,     // M
+  ltInv:13,           // N
+  fixedAssets:15,     // P
+  otherAssets:16,     // Q
+  totalAssets:17,     // R: Total assets
+  stDebt:18,          // S: Short-term debt and bond
+  ltDebt:19,          // T: Long-term debt and bond
+  totalDebt:20,       // U
+  otherLiab:21,       // V
+  totalLiab:22,       // W: Total liabilities
+  charterCap:23,      // X: Capital contribution
+  equity:28,          // AC: Total Equity
+  opRevenue:29,       // AD: Operating revenue
+  brokerRev:30,       // AE: Brokerage revenue
+  brokerExp:31,       // AF: Brokerage expense
+  marginInterest:32,  // AG: Margin interest income
+  interestExp:33,     // AH: Interest expense
+  marginProfit:34,    // AI: Margin profit (include interest expense)
+  marginProfitPct:39, // AN: Margin profit (%)
+  interestExpPct:43,  // AR: Interest expenses (%/year) = cost of funding
+  investRevenue:44,   // AS: Investment Revenue
+  investProfit:46,    // AU: Investment profit
+  investProfitNIM:49, // AX: Investment profit NIM
+  investProfitPct:53, // BB: Investment profit (%)
+  advisoryRev:55,     // BD: Advisory revenue
+  advisoryExp:56,     // BE: Advisory expense
+  custodianRev:57,    // BF: Custodian revenue
+  custodianProfit:58, // BG: Custodian profit
+  opExpenses:61,      // BJ: Operating expenses (neg)
+  grossProfit:62,     // BK: Gross profit
+  opProfit:63,        // BL: Operating profit
+  adminExp:64,        // BM: Administration expense (neg)
+  pbt:67,             // BP: Profit before tax
+  pbtPerStaff:68,     // BQ: Profit before tax/staff
+  npat:69,            // BR: Profit after tax
+  employees:72,       // BU: Number of staff
+  pe:73,              // BV: P/E
+  pb:74,              // BW: P/B
+  roe:75,             // BX: ROE
+  roa:76,             // BY: ROA
+  de:77,              // BZ: D/E latest
+  legend:80,          // CC: period label
+  cirCal:81,          // CD: CIR_cal
+  roaMerge:84,        // CG: ROA_merge (trailing)
+  roeMerge:87,        // CJ: ROE_merge (trailing)
+  lnttTrail:91,       // CN: LNTT trailing
+  lnttPerStaff:93,    // CP: LNTT/Nhân viên trailing
+  cirTrail:96         // CS: CIR trailing
+};
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function n(v){ if(v==null||v===''||v===undefined) return null; const x=Number(v); return isNaN(x)?null:x; }
+function fmt(v,d=0){ if(v==null||isNaN(v)) return '—'; const av=Math.abs(v); if(av>=1000000) return (v/1000000).toFixed(1)+' tr tỷ'; if(av>=1000) return (v/1000).toFixed(1)+' nghìn tỷ'; return v.toFixed(d)+' tỷ'; }
+function fmts(v){ if(v==null||isNaN(v)) return ''; const av=Math.abs(v); if(av>=100) return Math.round(v).toLocaleString('vi-VN'); if(av>=10) return v.toFixed(1); return v.toFixed(2); }
+function fmtp(v){ if(v==null||isNaN(v)) return '—'; const pv=Math.abs(v)>5?v:v*100; return pv.toFixed(1)+'%'; }
+function col(i){ return COLORS[i%COLORS.length]; }
+function dc(id){ if(charts[id]){charts[id].destroy();delete charts[id];} }
+function nodata(canvas,msg='Không có dữ liệu'){
+  const ctx=canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#aaa'; ctx.font='12px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText(msg, canvas.width/2, canvas.height/2);
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+function handleFile(e){ const f=e.target.files[0]; if(f) processFile(f); }
+function setupDnD(){
+  const z=document.getElementById('dz');
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');});
+  z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');const f=e.dataTransfer.files[0];if(f)processFile(f);});
+  z.addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')document.getElementById('fi').click();});
+}
+function showUpload(){
+  document.getElementById('dash').classList.remove('show');
+  document.getElementById('upload').style.display='flex';
+  document.getElementById('btn-reload').style.display='none';
+}
+function reloadFile(){ document.getElementById('fi').value=''; document.getElementById('fi').click(); }
+
+async function processFile(file){
+  document.getElementById('ld').className='show';
+  try {
+    const ab=await file.arrayBuffer();
+    const wb=XLSX.read(ab,{type:'array',cellDates:false});
+    D=extractData(wb);
+    rawTbl=[...D.latest];
+    document.getElementById('upload').style.display='none';
+    document.getElementById('dash').classList.add('show');
+    document.getElementById('btn-reload').style.display='';
+    document.getElementById('btn-upload').style.display='none';
+    document.getElementById('tabnav').classList.add('show');
+    activeTab='dash';
+    populateFilter(D);
+    updatePeriodLabel();
+    updateKPIs(D);
+    drawAll(D);
+    fillTable(getSelectedLatest(D));
+    updateHeader(D);
+  } catch(err){ console.error(err); alert('Lỗi đọc file:\n'+err.message); }
+  document.getElementById('ld').className='';
+}
+
+// ─── DATA EXTRACTION ──────────────────────────────────────────────────────────
+function parseTicker(key){
+  if(!key||typeof key!=='string') return String(key||'').substring(0,8);
+  const m=key.match(/^([A-Z]+)\d{4}/);
+  return m?m[1]:key.replace(/\d+$/,'').substring(0,8);
+}
+
+function extractData(wb){
+  // --- Template sheet ---
+  const tmWs=wb.Sheets['Template']||wb.Sheets[wb.SheetNames[0]];
+  const rawR=XLSX.utils.sheet_to_json(tmWs,{header:1,defval:null,raw:true});
+
+  const allRows=[];
+  for(let i=1;i<rawR.length;i++){
+    const r=rawR[i];
+    if(!r||!r[COL.key]||typeof r[COL.key]!=='string'||r[COL.key].trim()==='') continue;
+    const key=r[COL.key].trim().toUpperCase();
+    const tk=r[COL.ticker]||parseTicker(key);
+    const yr=n(r[COL.year]); const pd=n(r[COL.period]);
+    if(!yr||!pd) continue;
+
+    // Brokerage profit
+    const brkProfit=(n(r[COL.brokerRev])||0)-(Math.abs(n(r[COL.brokerExp])||0));
+    const advisoryProfit=(n(r[COL.advisoryRev])||0)-(Math.abs(n(r[COL.advisoryExp])||0));
+
+    const row={
+      key, ticker:String(tk).toUpperCase(), year:yr, period:pd,
+      company:r[COL.company]||String(tk),
+      periodLabel:r[COL.legend]||null,
+      // Balance sheet
+      cash:n(r[COL.cash]), stInv:n(r[COL.stInv]),
+      margin:n(r[COL.margin]),
+      receivables:n(r[COL.receivables]),
+      ltInv:n(r[COL.ltInv]), fixedAssets:n(r[COL.fixedAssets]),
+      otherAssets:n(r[COL.otherAssets]),
+      totalAssets:n(r[COL.totalAssets]),
+      stDebt:n(r[COL.stDebt]), ltDebt:n(r[COL.ltDebt]),
+      otherLiab:n(r[COL.otherLiab]), totalLiab:n(r[COL.totalLiab]),
+      charterCap:n(r[COL.charterCap]), equity:n(r[COL.equity]),
+      // P&L
+      opRevenue:n(r[COL.opRevenue]),
+      brokerRev:n(r[COL.brokerRev]),
+      marginInterest:n(r[COL.marginInterest]),
+      investRevenue:n(r[COL.investRevenue]),
+      investProfit:n(r[COL.investProfit]),
+      investProfitNIM:n(r[COL.investProfitNIM]),
+      investProfitPct:n(r[COL.investProfitPct]),
+      marginProfit:n(r[COL.marginProfit]),
+      marginProfitPct:n(r[COL.marginProfitPct]),
+      advisoryRev:n(r[COL.advisoryRev]),
+      custodianRev:n(r[COL.custodianRev]),
+      custodianProfit:n(r[COL.custodianProfit]),
+      brkProfit,advisoryProfit,
+      opProfit:n(r[COL.opProfit]),
+      adminExp:n(r[COL.adminExp]),
+      pbt:n(r[COL.pbt]),
+      npat:n(r[COL.npat]),
+      // Metrics
+      employees:n(r[COL.employees]),
+      pe:n(r[COL.pe]), pb:n(r[COL.pb]),
+      roe:n(r[COL.roe]), roa:n(r[COL.roa]),
+      de:n(r[COL.de]),
+      roaMerge:n(r[COL.roaMerge]), roeMerge:n(r[COL.roeMerge]),
+      cirCal:n(r[COL.cirCal]),
+      lnttTrail:n(r[COL.lnttTrail]),
+      lnttPerStaff:n(r[COL.lnttPerStaff]),
+      cirTrail:n(r[COL.cirTrail]),
+      interestExpPct:n(r[COL.interestExpPct])
+    };
+    if(!row.periodLabel) row.periodLabel=pd<=4?`Q${pd}/${yr}`:`${yr}`;
+    if(!row.de&&row.equity&&row.equity>0&&row.totalLiab) row.de=row.totalLiab/row.equity;
+    allRows.push(row);
+  }
+
+  const quarterly=allRows.filter(r=>r.period>=1&&r.period<=4);
+  const annual=allRows.filter(r=>r.period===5);
+  const years=annual.map(r=>r.year).filter(Boolean);
+  const latestYear=years.length?Math.max(...years):null;
+
+  let latest;
+  if(annual.length&&latestYear){
+    latest=annual.filter(r=>r.year===latestYear);
+  } else {
+    const qy=[...new Set(quarterly.map(r=>r.year))].filter(Boolean);
+    const ly=qy.length?Math.max(...qy):null;
+    const byT={};
+    quarterly.filter(r=>r.year===ly).forEach(r=>{
+      if(!byT[r.ticker]) byT[r.ticker]={...r,period:5};
+      else { const t=byT[r.ticker]; ['opRevenue','opProfit','npat','margin','employees','investRevenue','investProfit','brokerRev'].forEach(k=>{ if(r[k]!=null) t[k]=(t[k]||0)+r[k]; }); }
+    });
+    latest=Object.values(byT);
+  }
+  latest.sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+
+  const allYears=[...new Set(allRows.map(r=>r.year))].filter(Boolean).sort((a,b)=>b-a);
+
+  // --- Brokerage sheet: A=STT B=RankValue C=Rank D=YearReport E=LengthReport F=CurrentQuarter G=Ticker H=MarketShare I=TransactionValue ---
+  let brkData=[];
+  const brkWs=wb.Sheets['Brokerage'];
+  if(brkWs){
+    const br=XLSX.utils.sheet_to_json(brkWs,{header:1,defval:null,raw:true});
+    for(let i=1;i<br.length;i++){
+      const r=br[i]; if(!r||r[6]==null) continue;
+      brkData.push({year:n(r[3]),period:n(r[4]),ticker:String(r[6]||'').trim().toUpperCase(),marketShare:n(r[7]),txValue:n(r[8])});
+    }
+  }
+
+  // --- Bond adviser sheet: A=STT B=Ticker C=RankValue D=Rank E=YearReport F=LengthReport G=CurrentQuarter H=Tổng GTTV ---
+  let bondData=[];
+  const bondWs=wb.Sheets['Bond adviser']||wb.Sheets['Bond Adviser'];
+  if(bondWs){
+    const bd=XLSX.utils.sheet_to_json(bondWs,{header:1,defval:null,raw:true});
+    for(let i=1;i<bd.length;i++){
+      const r=bd[i]; if(!r||r[1]==null) continue;
+      bondData.push({year:n(r[4]),period:n(r[5]),ticker:String(r[1]||'').trim().toUpperCase(),advValue:n(r[7])});
+    }
+  }
+
+  // --- Bond PP sheet: A=YearReport B=LengthReport C=Ticker D=TransactionValue ---
+  let bondPPData=[];
+  const bondPPWs=wb.Sheets['Bond PP']||wb.Sheets['Bond Pp']||wb.Sheets['BondPP'];
+  if(bondPPWs){
+    const bpd=XLSX.utils.sheet_to_json(bondPPWs,{header:1,defval:null,raw:true});
+    for(let i=1;i<bpd.length;i++){
+      const r=bpd[i]; if(!r||r[2]==null) continue;
+      bondPPData.push({year:n(r[0]),period:n(r[1]),ticker:String(r[2]||'').trim().toUpperCase(),txValue:n(r[3])});
+    }
+  }
+
+  // --- Hạn mức tín dụng nước ngoài sheet: A=Unique B=Ticker C=YearReport D=LengthReport E=Hạn mức (Triệu USD) ---
+  let hmtdData=[];
+  const hmtdWs=wb.Sheets['Hạn mức tín dụng nước ngoài'];
+  if(hmtdWs){
+    const hd=XLSX.utils.sheet_to_json(hmtdWs,{header:1,defval:null,raw:true});
+    for(let i=1;i<hd.length;i++){
+      const r=hd[i]; if(!r||r[1]==null) continue;
+      hmtdData.push({year:n(r[2]),period:n(r[3]),ticker:String(r[1]||'').trim().toUpperCase(),value:n(r[4])});
+    }
+  }
+
+  return {allRows,quarterly,annual,latest,latestYear,allYears,brkData,bondData,bondPPData,hmtdData};
+}
+
+// ─── POPULATE FILTER ─────────────────────────────────────────────────────────
+function populateFilter(data){
+  const sel=document.getElementById('f-year');
+  sel.innerHTML='<option value="">-- Chọn năm --</option>';
+  data.allYears.forEach(y=>{
+    const o=document.createElement('option'); o.value=y; o.textContent=y;
+    if(y===data.latestYear) o.selected=true;
+    sel.appendChild(o);
+  });
+  // Default period = Annual (5) if annual data exists, else Q4
+  const hasPd5=data.annual.length>0;
+  document.getElementById('f-period').value=hasPd5?'5':'4';
+  updatePeriodLabel();
+}
+
+function updatePeriodLabel(){
+  const yr=document.getElementById('f-year').value;
+  const pd=document.getElementById('f-period').value;
+  const pdName={'1':'Q1','2':'Q2','3':'Q3','4':'Q4','5':'Annual','6':'6T','9':'9T'};
+  const lbl=document.getElementById('f-period-lbl');
+  lbl.textContent=(yr?(yr+' '):'')+(pdName[pd]||pd);
+}
+
+function onFilterChange(){
+  updatePeriodLabel();
+  redraw();
+}
+
+function updateHeader(data){
+  const lbl=getSelectedLatest(data)[0]?.periodLabel||data.latestYear||'';
+  document.getElementById('hdr-period').textContent='CẬP NHẬT NGÀNH CHỨNG KHOÁN '+lbl;
+  document.getElementById('hdr-badge').textContent=lbl;
+}
+
+// ─── GET FILTERED LATEST BASED ON YEAR + PERIOD SELECTOR ─────────────────────
+function _getPool(data, pd){
+  if(pd===5) return data.annual;
+  if(pd>=1&&pd<=4) return data.quarterly.filter(r=>r.period===pd);
+  return data.allRows.filter(r=>r.period===pd); // period 6, 9, etc.
+}
+
+function getSelectedLatest(data){
+  const yr=parseInt(document.getElementById('f-year').value)||null;
+  const pd=parseInt(document.getElementById('f-period').value)||5;
+  const pool=_getPool(data,pd);
+  let result;
+  if(yr){
+    result=pool.filter(r=>r.year===yr);
+  } else {
+    const yrs=pool.map(r=>r.year).filter(Boolean);
+    const maxY=yrs.length?Math.max(...yrs):null;
+    result=maxY?pool.filter(r=>r.year===maxY):[];
+  }
+  return [...result].sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+}
+
+// For YoY comparison: get same period from previous year
+function getPrevPeriod(data){
+  const yr=parseInt(document.getElementById('f-year').value)||null;
+  const pd=parseInt(document.getElementById('f-period').value)||5;
+  const pool=_getPool(data,pd);
+  const yrs=pool.map(r=>r.year).filter(Boolean);
+  const maxY=yr||(yrs.length?Math.max(...yrs):null);
+  if(!maxY) return [];
+  return pool.filter(r=>r.year===maxY-1);
+}
+
+// Helper: get selected year/period for cross-sheet filtering
+function getSelYrPd(){
+  const yr=parseInt(document.getElementById('f-year').value)||null;
+  const pd=parseInt(document.getElementById('f-period').value)||5;
+  return {yr,pd};
+}
+
+// ─── KPIs ─────────────────────────────────────────────────────────────────────
+function updateKPIs(data){
+  const latest=getSelectedLatest(data);
+  const prev=getPrevPeriod(data);
+  const lbl=latest[0]?.periodLabel||'';
+
+  const tts=latest.reduce((s,r)=>s+(r.totalAssets||0),0);
+  const lnst=latest.reduce((s,r)=>s+(r.npat||0),0);
+  const mg=latest.reduce((s,r)=>s+(r.margin||0),0);
+  const peV=latest.map(r=>r.pe).filter(v=>v!=null&&v>0&&v<300);
+  const pbV=latest.map(r=>r.pb).filter(v=>v!=null&&v>0&&v<100);
+  const pe=peV.length?peV.reduce((a,b)=>a+b,0)/peV.length:null;
+  const pb=pbV.length?pbV.reduce((a,b)=>a+b,0)/pbV.length:null;
+  const ptts=prev.reduce((s,r)=>s+(r.totalAssets||0),0);
+  const plnst=prev.reduce((s,r)=>s+(r.npat||0),0);
+
+  document.getElementById('k-ctck').textContent=latest.length;
+  document.getElementById('k-ctck-s').textContent=`công ty | ${lbl}`;
+  document.getElementById('k-tts').textContent=fmt(tts);
+  document.getElementById('k-tts-s').textContent=`tỷ đồng | ${lbl}`;
+  const ttsc=document.getElementById('k-tts-c');
+  if(ptts>0){const c=(tts-ptts)/ptts*100;ttsc.textContent=(c>=0?'▲ +':'▼ ')+c.toFixed(1)+'% YoY';ttsc.className='chg '+(c>=0?'up':'dn');}
+  else ttsc.textContent='';
+  document.getElementById('k-lnst').textContent=fmt(lnst);
+  document.getElementById('k-lnst-s').textContent=`tỷ đồng | ${lbl}`;
+  const lnstc=document.getElementById('k-lnst-c');
+  if(plnst!==0){const c=(lnst-plnst)/Math.abs(plnst)*100;lnstc.textContent=(c>=0?'▲ +':'▼ ')+c.toFixed(1)+'% YoY';lnstc.className='chg '+(c>=0?'up':'dn');}
+  else lnstc.textContent='';
+  document.getElementById('k-margin').textContent=fmt(mg);
+  document.getElementById('k-margin-s').textContent=`tỷ đồng | ${lbl}`;
+  document.getElementById('k-pe').textContent=(pe?pe.toFixed(1)+'x':'—');
+  document.getElementById('k-pb-s').textContent=(pb?pb.toFixed(2)+'x':'—')+' P/B';
+}
+
+// ─── QUARTERLY AGGREGATE ──────────────────────────────────────────────────────
+function qAgg(quarterly, metric, fromYear=2018){
+  const f=quarterly.filter(r=>r.year>=fromYear);
+  const map={};
+  f.forEach(r=>{
+    const k=`${r.year}-${r.period}`;
+    if(!map[k]) map[k]={lbl:r.periodLabel||`Q${r.period}/${r.year}`,year:r.year,q:r.period,v:0,cnt:0};
+    if(r[metric]!=null){map[k].v+=r[metric]; map[k].cnt++;}
+  });
+  return Object.values(map).sort((a,b)=>a.year!==b.year?a.year-b.year:a.q-b.q);
+}
+
+function calcYoY(items){
+  const map={};
+  items.forEach(x=>map[`${x.year}-${x.q}`]=x.v);
+  return items.map(x=>{
+    const prev=map[`${x.year-1}-${x.q}`];
+    if(prev!=null&&prev!==0) return (x.v-prev)/Math.abs(prev)*100;
+    return null;
+  });
+}
+
+// ─── GET TOP N ─────────────────────────────────────────────────────────────────
+function getTop(data){
+  const t=parseInt(document.getElementById('f-top').value)||10;
+  return t===0?data:data.slice(0,t);
+}
+
+// ─── NEW: CTCK COUNT DONUT ────────────────────────────────────────────────────
+function drawCtckDonut(data){
+  dc('c-ctck-donut');
+  const cv=document.getElementById('c-ctck-donut');
+  if(!cv||!data) return;
+  const latest=getSelectedLatest(data);
+  const niemYet=latest.filter(r=>(r.pe&&r.pe>0&&r.pe<300)||(r.pb&&r.pb>0&&r.pb<100));
+  const chuaNiemYet=latest.filter(r=>!(r.pe&&r.pe>0&&r.pe<300)&&!(r.pb&&r.pb>0&&r.pb<100));
+  const totalCap=TCA_MARKET.reduce((s,r)=>s+r.cap,0);
+  const labels=['Niêm yết','Chưa niêm yết'];
+  const vals=[niemYet.length,chuaNiemYet.length];
+  const bgs=[getTclr('TCX')+'CC',ACCENT+'CC'];
+  const centerPlugin={id:'ctckCenter',afterDraw(chart){
+    const {ctx,chartArea:{left,top,width,height}}=chart;
+    const cx=left+width/2,cy=top+height/2;
+    ctx.save();
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 18px Segoe UI';ctx.fillStyle='#1B2A3B';
+    ctx.fillText(totalCap.toLocaleString('vi-VN'),cx,cy-10);
+    ctx.font='10px Segoe UI';ctx.fillStyle='#6B7280';
+    ctx.fillText('Tỷ đồng vốn hóa',cx,cy+8);
+    ctx.restore();
+  }};
+  charts['c-ctck-donut']=new Chart(cv,{
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:bgs,borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{
+        legend:{display:true,position:'right',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:10},
+          generateLabels:(chart)=>chart.data.labels.map((l,i)=>({text:`${l} (${vals[i]})`,fillStyle:bgs[i],strokeStyle:'#fff',lineWidth:2,index:i,hidden:false}))
+        }},
+        datalabels:{display:true,formatter:(v)=>{const t=vals[0]+vals[1];return (v/t*100).toFixed(0)+'%\n('+v+')';},color:'#fff',font:{size:9,weight:'bold'},textAlign:'center',anchor:'center',align:'center'},
+        tooltip:{callbacks:{label:(ctx)=>`${ctx.label}: ${ctx.parsed} công ty`}}
+      }
+    },
+    plugins:[centerPlugin]
+  });
+}
+
+// ─── NEW: TTS DONUT ───────────────────────────────────────────────────────────
+function drawTTSDonut(latest){
+  dc('c-tts-donut');
+  const cv=document.getElementById('c-tts-donut');
+  if(!cv||!latest||!latest.length) return;
+  const d=latest.filter(r=>r.totalAssets&&r.totalAssets>0).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!d.length){nodata(cv,'Không có dữ liệu TTS');return;}
+  const totalAll=d.reduce((s,r)=>s+(r.totalAssets||0),0);
+  const top14=d.slice(0,14);
+  const kVal=totalAll-top14.reduce((s,r)=>s+(r.totalAssets||0),0);
+  const labels=top14.map(r=>r.ticker);
+  const vals=top14.map(r=>r.totalAssets/totalAll*100);
+  if(kVal>0){labels.push('Khác');vals.push(kVal/totalAll*100);}
+  const el=document.getElementById('s-tts-donut');
+  if(el) el.textContent=`Tổng: ${fmt(totalAll,0)} | ${d.length} CTCK`;
+  charts['c-tts-donut']=new Chart(cv,donutCfg(labels,vals,'%',fmt(totalAll,1)));
+}
+
+// ─── DRAW ALL ─────────────────────────────────────────────────────────────────
+function drawAll(data){
+  const {quarterly,brkData,bondData,bondPPData,hmtdData,latestYear}=data;
+  const latest=getSelectedLatest(data);
+  const {yr:selYr,pd:selPd}=getSelYrPd();
+  const top=getTop(latest);
+  const top10=latest.slice(0,10);
+
+  // Section 1: Tổng quan
+  drawCtckDonut(data);
+  drawTTSDonut(latest);
+  drawTreemap(latest);
+  drawMarginVCSHQtr('c-margin-vcsh-q',quarterly);
+
+  // Section 2: Market share donuts (all filter-aware)
+  drawBrkDonut(brkData,selYr,selPd,latestYear);
+  drawBondDonut(bondData,selYr,selPd,latestYear);
+  drawBondPPDonut(bondPPData,selYr,selPd,latestYear);
+  drawMarginDonut(latest);
+
+  // Section 3: Quarterly trends with YoY
+  drawQtrCombo('c-dt-q',quarterly,'opRevenue','Doanh thu HĐ (tỷ đồng)',2018,ACCENT2);
+  drawQtrCombo('c-lnhd-q',quarterly,'opProfit','LN Hoạt Động (tỷ đồng)',2018,COLORS[0]);
+  drawQtrCombo('c-lnst-q',quarterly,'npat','LNST (tỷ đồng)',2018,COLORS[0]);
+  drawQtrSectorPct('c-lncc-q',quarterly);
+
+  // Top 5 quarterly time series
+  drawTop5Qtr('c-dt-top5',quarterly,latest,'opRevenue','Doanh thu HĐ');
+  drawTop5Qtr('c-lnst-top5',quarterly,latest,'npat','LNST');
+
+  // Section 4: Revenue/profit breakdown by company + efficiency
+  drawRevStack('c-rev-stack',top);
+  drawLnStack('c-lncc-stack',top);
+  drawLnstCo('c-lnst-co',top10);
+  drawInvPct('c-tdoanh',top10);
+  drawScatter('c-scatter',top10);
+  drawCOF('c-cof',top10);
+
+  // Section 5: Balance sheet
+  drawTTSVCSH('c-tts-vcsh',top);
+  drawAssetStruct('c-asset-struct',top);
+  drawLiabStruct('c-liab-struct',top);
+  drawDE('c-de',top);
+  drawMarginVCSH('c-margin-vcsh',top);
+
+  // Section 6: Staff
+  drawLnttEmp('c-lntt-emp',top10);
+  drawCIR('c-cir',top10);
+
+  // Section 7: Valuation (TCA data preferred, Excel fallback)
+  drawPE('c-pe',top10);
+  drawPB('c-pb',top10);
+
+  // TCA Market cap table
+  fillTCATable(latest);
+
+  // Huy động vốn nước ngoài (always multi-year, not filter-dependent)
+  drawHmtdChart(hmtdData);
+
+  // KPI4
+  updateKPI4(brkData,bondData,bondPPData,latest,latestYear,selYr,selPd);
+}
+
+function redraw(){
+  if(!D) return;
+  updateKPIs(D);
+  updateHeader(D);
+  drawAll(D);
+  fillTable(getSelectedLatest(D));
+  if(activeTab==='lon'||activeTab==='vua'||activeTab==='nho') drawTierPage(activeTab);
+  else if(activeTab==='profile') drawProfile();
+}
+
+// ─── KPI4 ─────────────────────────────────────────────────────────────────────
+// Helper: pick best row set for a dataset matching selYr/selPd (or latest)
+function _kpiFilter(rows,selYr,selPd,latestYear,valKey){
+  const maxY=selYr||latestYear||(rows.length?Math.max(...rows.map(r=>r.year).filter(Boolean)):null);
+  if(!maxY) return [];
+  const yr_rows=rows.filter(r=>r.year===maxY);
+  const validPds=[...new Set(yr_rows.map(r=>r.period).filter(Boolean))];
+  if(validPds.includes(selPd)) return yr_rows.filter(r=>r.period===selPd);
+  const maxPd=validPds.length?Math.max(...validPds):null;
+  return maxPd?yr_rows.filter(r=>r.period===maxPd):yr_rows;
+}
+
+function updateKPI4(brkData,bondData,bondPPData,latest,latestYear,selYr,selPd){
+  // Brokerage TX
+  const bPer=_kpiFilter(brkData,selYr,selPd,latestYear,'txValue');
+  const bTx=bPer.reduce((s,r)=>s+(r.txValue||0),0);
+  document.getElementById('k4-brk').textContent=bTx>0?fmt(bTx):'—';
+
+  // Bond adviser
+  const boPer=_kpiFilter(bondData,selYr,selPd,latestYear,'advValue');
+  const boTx=boPer.reduce((s,r)=>s+(r.advValue||0),0);
+  document.getElementById('k4-bond').textContent=boTx>0?fmt(boTx):'—';
+
+  // Bond PP
+  if(bondPPData&&bondPPData.length){
+    const ppPer=_kpiFilter(bondPPData,selYr,selPd,latestYear,'txValue');
+    const ppTx=ppPer.reduce((s,r)=>s+(r.txValue||0),0);
+    document.getElementById('k4-bondpp').textContent=ppTx>0?fmt(ppTx):'—';
+  } else { document.getElementById('k4-bondpp').textContent='—'; }
+
+  // Margin — from main data already filtered by getSelectedLatest
+  const totalMg=latest.reduce((s,r)=>s+(r.margin||0),0);
+  document.getElementById('k4-margin').textContent=totalMg>0?fmt(totalMg):'—';
+}
+
+// ─── CHART FUNCTIONS ──────────────────────────────────────────────────────────
+
+// Brokerage donut — filter-aware
+function drawBrkDonut(brkData,selYr,selPd,latestYear){
+  dc('c-brk');
+  const cv=document.getElementById('c-brk');
+  if(!brkData.length){nodata(cv,'Không có Sheet Brokerage');return;}
+  const maxY=selYr||latestYear||(Math.max(...brkData.map(r=>r.year).filter(Boolean)));
+  const f=brkData.filter(r=>r.year===maxY);
+  // Match period: brokerage has Q1-Q4 only; map annual/6m/9m to best available Q
+  const validPds=[...new Set(f.map(r=>r.period).filter(Boolean))];
+  let p;
+  if(selPd>=1&&selPd<=4&&validPds.includes(selPd)){
+    p=f.filter(r=>r.period===selPd);
+  } else {
+    const maxQ=validPds.length?Math.max(...validPds):null;
+    p=maxQ?f.filter(r=>r.period===maxQ):f;
+  }
+  const byT={};
+  p.forEach(r=>{
+    const tk=(r.ticker==='OTHERS'||r.ticker==='Others'||r.ticker==='KHÁC')?'Khác':r.ticker;
+    if(!byT[tk])byT[tk]=0; byT[tk]+=(r.marketShare||0);
+  });
+  const named=Object.entries(byT).filter(([k])=>k!=='Khác').sort((a,b)=>b[1]-a[1]);
+  const rawKhar=byT['Khác']||0;
+  const top9=named.slice(0,9);
+  const kVal=rawKhar+named.slice(9).reduce((s,[,v])=>s+v,0);
+  const labels=top9.map(([k])=>k);
+  const vals=top9.map(([,v])=>v*100);
+  if(kVal>0.0001){labels.push('Khác');vals.push(kVal*100);}
+  const usedPd=p.length&&p[0].period?p[0].period:null;
+  const lbl=usedPd&&usedPd<=4?`Q${usedPd}/${maxY}`:String(maxY);
+  document.getElementById('s-brk').textContent=`Top ${top9.length} | ${lbl}`;
+  const txTotal=p.reduce((s,r)=>s+(r.txValue||0),0);
+  charts['c-brk']=new Chart(cv,donutCfg(labels,vals,'%',txTotal>0?fmt(txTotal,0):lbl));
+}
+
+// Bond adviser donut — filter-aware
+function drawBondDonut(bondData,selYr,selPd,latestYear){
+  dc('c-bond');
+  const cv=document.getElementById('c-bond');
+  if(!bondData.length){nodata(cv,'Không có Sheet Bond Adviser');return;}
+  const maxY=selYr||latestYear||(Math.max(...bondData.map(r=>r.year).filter(Boolean)));
+  // Match period or fall back
+  const validPds=[...new Set(bondData.filter(r=>r.year===maxY).map(r=>r.period).filter(Boolean))];
+  let f;
+  if(validPds.includes(selPd)){
+    f=bondData.filter(r=>r.year===maxY&&r.period===selPd);
+  } else {
+    const maxPd=validPds.length?Math.max(...validPds):null;
+    f=bondData.filter(r=>r.year===maxY&&(maxPd?r.period===maxPd:true));
+  }
+  const byT={}; f.forEach(r=>{const tk=(r.ticker==='OTHERS'||r.ticker==='Others'||r.ticker==='KHÁC')?'Khác':r.ticker; if(!byT[tk])byT[tk]=0; byT[tk]+=(r.advValue||0);});
+  const named=Object.entries(byT).filter(([k])=>k!=='Khác').sort((a,b)=>b[1]-a[1]);
+  const totalAll=named.reduce((s,[,v])=>s+v,0)+(byT['Khác']||0);
+  const top9=named.slice(0,9);
+  const others=(byT['Khác']||0)+named.slice(9).reduce((s,[,v])=>s+v,0);
+  const labels=top9.map(([k])=>k);
+  const vals=top9.map(([,v])=>v);
+  if(others>0){labels.push('Khác');vals.push(others);}
+  const dispTotal=vals.reduce((a,b)=>a+b,0);
+  const pcts=vals.map(v=>dispTotal>0?v/dispTotal*100:0);
+  const usedPd=f.length&&f[0].period?f[0].period:null;
+  const lbl=usedPd?`${usedPd===5?'Annual':usedPd===6?'6T':usedPd===9?'9T':'Q'+usedPd}/${maxY}`:String(maxY);
+  document.getElementById('s-bond').textContent=`Top ${top9.length} | ${lbl}`;
+  charts['c-bond']=new Chart(cv,donutCfg(labels,pcts,'%',fmt(totalAll,0)));
+}
+
+// Margin lending donut (by company, show top10, Khác = rest)
+function drawMarginDonut(latest){
+  dc('c-margin-donut');
+  const cv=document.getElementById('c-margin-donut');
+  const d=latest.filter(r=>r.margin!=null&&r.margin>0).sort((a,b)=>(b.margin||0)-(a.margin||0));
+  if(!d.length){nodata(cv,'Không có dữ liệu margin');return;}
+  const totalAll=d.reduce((s,r)=>s+r.margin,0);
+  const top10=d.slice(0,10);
+  const kVal=totalAll-top10.reduce((s,r)=>s+(r.margin||0),0);
+  const labels=top10.map(r=>r.ticker);
+  const vals=top10.map(r=>r.margin/totalAll*100);
+  if(kVal>0){labels.push('Khác');vals.push(kVal/totalAll*100);}
+  document.getElementById('s-margin').textContent=`Top 10 | ${top10.length} CTCK`;
+  charts['c-margin-donut']=new Chart(cv,donutCfg(labels,vals,'%',fmt(totalAll,0)));
+}
+
+
+function donutCfg(labels,vals,unit='%',centerText=null){
+  const bgs=labels.map(l=>getTclr(l));
+  const centerPlugin={
+    id:'centerTxt_'+Math.random(),
+    afterDraw(chart){
+      if(!centerText) return;
+      const {ctx,chartArea:{left,top,width,height}}=chart;
+      const cx=left+width/2, cy=top+height/2;
+      ctx.save();
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      // centerText may be a plain number string (raw tỷ) or "X nghìn tỷ" / "X tr tỷ"
+      const ct=String(centerText);
+      let mainTxt=ct, unitTxt='Tỷ đồng';
+      if(ct.includes(' nghìn tỷ')){mainTxt=ct.replace(' nghìn tỷ','');unitTxt='Nghìn tỷ đồng';}
+      else if(ct.includes(' tr tỷ')){mainTxt=ct.replace(' tr tỷ','');unitTxt='Triệu tỷ đồng';}
+      else if(ct.includes(' tỷ')){mainTxt=ct.replace(' tỷ','');}
+      // Main value — large bold
+      ctx.font='bold 20px Segoe UI';
+      ctx.fillStyle='#1B2A3B';
+      ctx.fillText(mainTxt,cx,cy-10);
+      // Unit below
+      ctx.font='600 13px Segoe UI';
+      ctx.fillStyle='#6B7280';
+      ctx.fillText(unitTxt,cx,cy+14);
+      ctx.restore();
+    }
+  };
+  return {
+    type:'doughnut',
+    data:{labels,datasets:[{data:vals,backgroundColor:bgs,borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+      plugins:{
+        legend:{display:true,position:'right',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},
+        datalabels:{display:true,formatter:(v,ctx)=>{
+          const t=ctx.dataset.data.reduce((a,b)=>a+b,0);
+          const p=v/t*100;
+          if(p<4) return '';
+          const lbl=ctx.chart.data.labels[ctx.dataIndex]||'';
+          return p>=8?lbl+'\n'+p.toFixed(1)+'%':p.toFixed(1)+'%';
+        },color:'#fff',font:{size:8,weight:'bold'},textAlign:'center'},
+        tooltip:{callbacks:{label:(ctx)=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return ` ${ctx.label}: ${(ctx.parsed/t*100).toFixed(1)}%`;}}}
+      }
+    },
+    plugins:[centerPlugin]
+  };
+}
+
+// Bond PP donut — filter-aware
+function drawBondPPDonut(bondPPData,selYr,selPd,latestYear){
+  dc('c-bondpp');
+  const cv=document.getElementById('c-bondpp');
+  if(!bondPPData||!bondPPData.length){nodata(cv,'Không có dữ liệu Bond PP');return;}
+  const maxY=selYr||latestYear||(Math.max(...bondPPData.map(r=>r.year).filter(Boolean)));
+  const validPds=[...new Set(bondPPData.filter(r=>r.year===maxY).map(r=>r.period).filter(Boolean))];
+  let f;
+  if(validPds.includes(selPd)){
+    f=bondPPData.filter(r=>r.year===maxY&&r.period===selPd);
+  } else {
+    const maxPd=validPds.length?Math.max(...validPds):null;
+    f=bondPPData.filter(r=>r.year===maxY&&(maxPd?r.period===maxPd:true));
+  }
+  const byT={}; f.forEach(r=>{const tk=(r.ticker==='OTHERS'||r.ticker==='Others'||r.ticker==='KHÁC')?'Khác':r.ticker; if(!byT[tk])byT[tk]=0; byT[tk]+=(r.txValue||0);});
+  const named=Object.entries(byT).filter(([k])=>k!=='Khác').sort((a,b)=>b[1]-a[1]);
+  const totalAll=named.reduce((s,[,v])=>s+v,0)+(byT['Khác']||0);
+  const top9=named.slice(0,9);
+  const others=(byT['Khác']||0)+named.slice(9).reduce((s,[,v])=>s+v,0);
+  const labels=top9.map(([k])=>k);
+  const vals=top9.map(([,v])=>v);
+  if(others>0){labels.push('Khác');vals.push(others);}
+  const dispTotal=vals.reduce((a,b)=>a+b,0);
+  const pcts=vals.map(v=>dispTotal>0?v/dispTotal*100:0);
+  const usedPd=f.length&&f[0].period?f[0].period:null;
+  const lbl=usedPd?`${usedPd===5?'Annual':usedPd===6?'6T':usedPd===9?'9T':'Q'+usedPd}/${maxY}`:String(maxY);
+  document.getElementById('s-bondpp').textContent=`Top ${top9.length} | ${lbl}`;
+  charts['c-bondpp']=new Chart(cv,donutCfg(labels,pcts,'%',fmt(totalAll,0)));
+}
+
+// ─── TCA MARKET CAP TABLE & CHARTS ───────────────────────────────────────────
+function fillTCATable(latest){
+  const tbody=document.getElementById('tca-body');
+  if(!tbody)return;
+  const sorted=[...TCA_MARKET].sort((a,b)=>(b.cap||0)-(a.cap||0));
+  tbody.innerHTML='';
+  sorted.forEach((t,i)=>{
+    const ex=latest.find(r=>r.ticker===t.ticker);
+    const co=ex?ex.company:'—';
+    tbody.insertAdjacentHTML('beforeend',`<tr>
+      <td style="text-align:center;color:var(--muted)">${i+1}</td>
+      <td style="text-align:left;font-weight:700;color:var(--accent)">${t.ticker}</td>
+      <td style="text-align:left;color:var(--muted)">${co}</td>
+      <td>${fmt(t.cap,0)}</td>
+      <td>${t.pe!=null?t.pe.toFixed(1)+'x':'—'}</td>
+      <td>${t.pb!=null?t.pb.toFixed(2)+'x':'—'}</td>
+    </tr>`);
+  });
+}
+
+function drawTCAPE(id,latest){
+  dc(id);
+  const cv=document.getElementById(id);
+  if(!cv)return;
+  const top10=latest.slice(0,10);
+  const items=top10.map(r=>{const t=TCA_MARKET.find(x=>x.ticker===r.ticker);return t&&t.pe!=null&&t.pe>0?{ticker:r.ticker,pe:t.pe}:null;}).filter(Boolean);
+  if(!items.length){nodata(cv,'Không tìm thấy dữ liệu P/E TCA');return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:items.map(x=>x.ticker),datasets:[{label:'P/E (TCA)',data:items.map(x=>x.pe),
+      backgroundColor:items.map(x=>getTclr(x.ticker)+'BB'),borderColor:items.map(x=>getTclr(x.ticker)),borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(1)+'x',font:{size:9,weight:'600'},color:'#555',clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>` P/E: ${ctx.parsed.y?.toFixed(1)}x`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+function drawTCAPB(id,latest){
+  dc(id);
+  const cv=document.getElementById(id);
+  if(!cv)return;
+  const top10=latest.slice(0,10);
+  const items=top10.map(r=>{const t=TCA_MARKET.find(x=>x.ticker===r.ticker);return t&&t.pb!=null&&t.pb>0?{ticker:r.ticker,pb:t.pb}:null;}).filter(Boolean);
+  if(!items.length){nodata(cv,'Không tìm thấy dữ liệu P/B TCA');return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:items.map(x=>x.ticker),datasets:[{label:'P/B (TCA)',data:items.map(x=>x.pb),
+      backgroundColor:items.map(x=>getTclr(x.ticker)+'BB'),borderColor:items.map(x=>getTclr(x.ticker)),borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(2)+'x',font:{size:9,weight:'600'},color:'#555',clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>` P/B: ${ctx.parsed.y?.toFixed(2)}x`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+// Quarterly combo chart (bars + YoY line) — rewritten with quarter labels + year separator
+function drawQtrCombo(id,quarterly,metric,barLabel,fromYear=2018,barColor=ACCENT){
+  dc(id);
+  const cv=document.getElementById(id);
+  const items=qAgg(quarterly,metric,fromYear);
+  if(!items.length){nodata(cv);return;}
+  const show=items.slice(-24);
+  const xLabels=show.map(x=>String(x.q));
+  const showYears=show.map(x=>x.year);
+  const vals=show.map(x=>x.v);
+  const yoy=calcYoY(items).slice(-24);
+
+  // Year separator plugin
+  const yrMap={};
+  showYears.forEach((yr,i)=>{if(!(yr in yrMap))yrMap[yr]=i;});
+  const yrArr=Object.entries(yrMap).map(([y,i])=>({yr:y,si:Number(i)}));
+  const qyrPlugin={id:'qyrSep_'+id,afterDraw(chart){
+    const {ctx,scales:{x,y}}=chart;
+    if(!x||!y) return;
+    ctx.save();
+    yrArr.forEach(({yr,si},ei)=>{
+      if(si>0){
+        const px=x.getPixelForValue(si-0.5);
+        ctx.beginPath();ctx.moveTo(px,y.top);ctx.lineTo(px,y.bottom+28);
+        ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
+      }
+      const endSi=ei<yrArr.length-1?yrArr[ei+1].si-1:show.length-1;
+      const mx=(si+endSi)/2;
+      const px2=x.getPixelForValue(mx);
+      ctx.fillStyle='#444';ctx.font='bold 9px Segoe UI';ctx.textAlign='center';
+      ctx.fillText(yr,px2,y.bottom+26);
+    });
+    ctx.restore();
+  }};
+
+  charts[id]=new Chart(cv,{
+    type:'bar',
+    data:{labels:xLabels,datasets:[
+      {type:'bar',label:barLabel,data:vals,
+        backgroundColor:vals.map(v=>v>=0?barColor+'CC':'#E84D4FCC'),
+        borderColor:vals.map(v=>v>=0?barColor:'#E84D4F'),
+        borderWidth:1,borderRadius:2,order:2,yAxisID:'y'},
+      {type:'line',label:'Tăng trưởng YoY (%)',data:yoy,
+        borderColor:'#2B3A6B',borderWidth:1.5,
+        pointRadius:3,pointBackgroundColor:'#2B3A6B',
+        fill:false,tension:.3,order:1,yAxisID:'y2',
+        datalabels:{
+          display:ctx=>yoy[ctx.dataIndex]!=null,
+          formatter:v=>v==null?'':v.toFixed(1)+'%',
+          color:'#2B3A6B',font:{size:8},anchor:'end',align:'top',offset:2,clamp:true
+        }
+      }
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      layout:{padding:{bottom:32}},
+      plugins:{
+        legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>ctx.dataset.yAxisID==='y2'?` YoY: ${ctx.parsed.y?.toFixed(1)||'—'}%`:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)} tỷ đồng`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:9},maxRotation:0}},
+        y:{position:'left',grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true},
+        y2:{position:'right',grid:{display:false},ticks:{font:{size:9},callback:v=>v==null?'':v.toFixed(1)+'%'},beginAtZero:false}
+      }
+    },
+    plugins:[qyrPlugin]
+  });
+}
+
+// Quarterly sector profit % (100% stacked) — with year separator plugin
+function drawQtrSectorPct(id,quarterly,fromYear=2018){
+  dc(id);
+  const cv=document.getElementById(id);
+  const items=qAgg(quarterly,'opProfit',fromYear).slice(-20);
+  if(!items.length){nodata(cv);return;}
+  const xLabels=items.map(x=>String(x.q));
+  const showYears=items.map(x=>x.year);
+  const iAgg=qAgg(quarterly,'investProfit',fromYear).slice(-20);
+  const mAgg=qAgg(quarterly,'marginProfit',fromYear).slice(-20);
+  const bAgg=qAgg(quarterly,'brkProfit',fromYear).slice(-20);
+  const aAgg=qAgg(quarterly,'advisoryProfit',fromYear).slice(-20);
+  const cAgg=qAgg(quarterly,'custodianProfit',fromYear).slice(-20);
+  const totals=items.map((x,i)=>{
+    const t=(iAgg[i]?.v||0)+(mAgg[i]?.v||0)+(bAgg[i]?.v||0)+(aAgg[i]?.v||0)+(cAgg[i]?.v||0);
+    return t;
+  });
+  const pct=(arr,i)=>{ const t=totals[i]; return t!==0?(arr[i]?.v||0)/Math.abs(t)*100:0; };
+  const ds=[
+    {label:'Tự doanh',data:items.map((_,i)=>pct(iAgg,i)),backgroundColor:COLORS[0]+'CC',stack:'s'},
+    {label:'Margin',data:items.map((_,i)=>pct(mAgg,i)),backgroundColor:COLORS[1]+'CC',stack:'s'},
+    {label:'Môi giới',data:items.map((_,i)=>pct(bAgg,i)),backgroundColor:COLORS[2]+'CC',stack:'s'},
+    {label:'Tư vấn',data:items.map((_,i)=>pct(aAgg,i)),backgroundColor:COLORS[3]+'CC',stack:'s'},
+    {label:'Lưu ký',data:items.map((_,i)=>pct(cAgg,i)),backgroundColor:COLORS[4]+'CC',stack:'s'},
+  ];
+
+  // Year separator plugin
+  const yrMap2={};
+  showYears.forEach((yr,i)=>{if(!(yr in yrMap2))yrMap2[yr]=i;});
+  const yrArr2=Object.entries(yrMap2).map(([y,i])=>({yr:y,si:Number(i)}));
+  const qyrPlugin2={id:'qyrSep2_'+id,afterDraw(chart){
+    const {ctx,scales:{x,y}}=chart;
+    if(!x||!y) return;
+    ctx.save();
+    yrArr2.forEach(({yr,si},ei)=>{
+      if(si>0){
+        const px=x.getPixelForValue(si-0.5);
+        ctx.beginPath();ctx.moveTo(px,y.top);ctx.lineTo(px,y.bottom+28);
+        ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
+      }
+      const endSi=ei<yrArr2.length-1?yrArr2[ei+1].si-1:items.length-1;
+      const mx=(si+endSi)/2;
+      const px2=x.getPixelForValue(mx);
+      ctx.fillStyle='#444';ctx.font='bold 9px Segoe UI';ctx.textAlign='center';
+      ctx.fillText(yr,px2,y.bottom+26);
+    });
+    ctx.restore();
+  }};
+
+  charts[id]=new Chart(cv,{type:'bar',data:{labels:xLabels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      layout:{padding:{bottom:32}},
+      plugins:{
+        legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},
+        datalabels:{
+          display:ctx=>Math.abs(ctx.dataset.data[ctx.dataIndex]||0)>=5,
+          formatter:v=>v.toFixed(1)+'%',
+          color:'#fff',font:{size:8,weight:'bold'},
+          anchor:'center',align:'center'
+        },
+        tooltip:{mode:'index',callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)||'0'}%`}}
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:0}},
+        y:{stacked:true,grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'},beginAtZero:true}
+      }
+    },
+    plugins:[qyrPlugin2]
+  });
+}
+
+// Top 5 CTCK quarterly — stacked bars with TICKER\nVALUE labels
+function drawTop5Qtr(id,quarterly,latest,metric,label){
+  dc(id);
+  const cv=document.getElementById(id);
+  const top5=latest.filter(r=>r[metric]!=null&&r[metric]>0).slice(0,5).map(r=>r.ticker);
+  if(!top5.length){nodata(cv);return;}
+  const maxY=Math.max(...quarterly.map(r=>r.year).filter(Boolean));
+  const f=quarterly.filter(r=>r.year>=(maxY-3)&&top5.includes(r.ticker));
+  // periods as "YEAR-PERIOD" keys, sorted
+  const periods=[...new Set(f.map(r=>`${r.year}-${r.period}`))].sort();
+  const periodYears=periods.map(p=>parseInt(p.split('-')[0]));
+  const xLabels=periods.map(p=>p.split('-')[1]); // just quarter number
+  // one dataset per ticker (stacked)
+  const ds=top5.map(tk=>({
+    label:tk,
+    data:periods.map(p=>{
+      const [y,q]=p.split('-');
+      const r=f.find(x=>x.ticker===tk&&x.year===parseInt(y)&&x.period===parseInt(q));
+      return r?r[metric]:null;
+    }),
+    backgroundColor:getTclr(tk)+'BB',borderColor:getTclr(tk),
+    borderWidth:1,borderRadius:2,stack:'s'
+  }));
+  // Year separator + label plugin
+  const yrPlugin={id:'yrSep_'+id,afterDraw(chart){
+    const {ctx,scales:{x,y}}=chart;
+    if(!x||!y) return;
+    ctx.save();
+    const yrMap={};
+    periodYears.forEach((yr,i)=>{if(!(yr in yrMap))yrMap[yr]=i;});
+    const yrArr=Object.entries(yrMap).map(([y,i])=>({yr:y,si:i}));
+    yrArr.forEach(({yr,si},ei)=>{
+      if(si>0){
+        const px=x.getPixelForValue(si-0.5);
+        ctx.beginPath();ctx.moveTo(px,y.top);ctx.lineTo(px,y.bottom+28);
+        ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.setLineDash([3,2]);ctx.stroke();ctx.setLineDash([]);
+      }
+      const endSi=ei<yrArr.length-1?yrArr[ei+1].si-1:periods.length-1;
+      const mx=(si+endSi)/2;
+      const px2=x.getPixelForValue(mx);
+      ctx.fillStyle='#444';ctx.font='bold 9px Segoe UI';ctx.textAlign='center';
+      ctx.fillText(yr,px2,y.bottom+26);
+    });
+    ctx.restore();
+  }};
+  charts[id]=new Chart(cv,{type:'bar',data:{labels:xLabels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      layout:{padding:{bottom:32}},
+      plugins:{
+        legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},
+        datalabels:{
+          display:ctx=>{const v=ctx.dataset.data[ctx.dataIndex];return v!=null&&v>0;},
+          formatter:(v,ctx)=>{
+            if(!v||v<=0) return '';
+            return ctx.dataset.label+'\n'+Math.round(v).toLocaleString('vi-VN');
+          },
+          color:'#fff',font:{size:7,weight:'bold'},
+          anchor:'center',align:'center',textAlign:'center'
+        },
+        tooltip:{mode:'index',callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:0}},
+        y:{stacked:true,grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true}
+      }
+    },
+    plugins:[yrPlugin]
+  });
+}
+
+// Revenue stacked by company
+function drawRevStack(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.opRevenue&&r.opRevenue>0).sort((a,b)=>(b.opRevenue||0)-(a.opRevenue||0));
+  if(!s.length){nodata(cv);return;}
+  const labels=s.map(r=>r.ticker);
+  const ds=[
+    {label:'Tự doanh',data:s.map(r=>r.investRevenue||0),backgroundColor:COLORS[0]+'CC',stack:'r'},
+    {label:'Margin',data:s.map(r=>r.marginInterest||0),backgroundColor:COLORS[1]+'CC',stack:'r'},
+    {label:'Môi giới',data:s.map(r=>r.brokerRev||0),backgroundColor:COLORS[2]+'CC',stack:'r'},
+    {label:'Tư vấn',data:s.map(r=>r.advisoryRev||0),backgroundColor:COLORS[3]+'CC',stack:'r'},
+    {label:'Lưu ký',data:s.map(r=>r.custodianRev||0),backgroundColor:COLORS[4]+'CC',stack:'r'},
+  ];
+  charts[id]=stackBarCfg(labels,ds,'Tỷ đồng',id);
+}
+
+// Profit stacked by company
+function drawLnStack(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.opProfit!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv);return;}
+  const labels=s.map(r=>r.ticker);
+  const ds=[
+    {label:'Tự doanh',data:s.map(r=>r.investProfit||0),backgroundColor:COLORS[0]+'CC',stack:'p'},
+    {label:'Margin',data:s.map(r=>r.marginProfit||0),backgroundColor:COLORS[1]+'CC',stack:'p'},
+    {label:'Môi giới',data:s.map(r=>r.brkProfit||0),backgroundColor:COLORS[2]+'CC',stack:'p'},
+    {label:'Tư vấn',data:s.map(r=>r.advisoryProfit||0),backgroundColor:COLORS[3]+'CC',stack:'p'},
+    {label:'Lưu ký',data:s.map(r=>r.custodianProfit||0),backgroundColor:COLORS[4]+'CC',stack:'p'},
+  ];
+  charts[id]=stackBarCfg(labels,ds,'Tỷ đồng',id);
+}
+
+function stackBarCfg(labels,ds,unit,id){
+  dc(id);
+  const cv=document.getElementById(id);
+  const ch=new Chart(cv,{type:'bar',data:{labels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},
+        datalabels:{
+          display:ctx=>{const v=ctx.dataset.data[ctx.dataIndex];return v!=null&&Math.abs(v)>=100;},
+          formatter:v=>Math.round(v).toLocaleString('vi-VN'),
+          color:'#fff',font:{size:7,weight:'bold'},
+          anchor:'center',align:'center'
+        },
+        tooltip:{mode:'index',callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{stacked:true,grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true}
+      }
+    }
+  });
+  return ch;
+}
+
+// LNST + YoY per company — gold bars with value labels and YoY line labels
+function drawLnstCo(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.filter(r=>r.lnttTrail!=null||r.npat!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu');return;}
+  const vals=s.map(r=>r.lnttTrail!=null?r.lnttTrail:r.npat);
+  const prev=getPrevPeriod(D);
+  const yoy=s.map((r,i)=>{const p=prev.find(x=>x.ticker===r.ticker);const base=p?(p.lnttTrail!=null?p.lnttTrail:p.npat):null;if(base&&base!==0)return (vals[i]-base)/Math.abs(base)*100;return null;});
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[
+      {type:'bar',label:'LNST/LNTT (tỷ đồng)',data:vals,
+        backgroundColor:ACCENT2+'CC',borderColor:ACCENT2,borderWidth:1,borderRadius:2,order:2,yAxisID:'y',
+        datalabels:{display:ctx=>vals[ctx.dataIndex]!=null,formatter:v=>Math.round(v).toLocaleString('vi-VN'),color:'#555',font:{size:8,weight:'600'},anchor:'end',align:'top',offset:2}
+      },
+      {type:'line',label:'YoY (%)',data:yoy,
+        borderColor:'#2B3A6B',borderWidth:1.5,pointRadius:3,pointBackgroundColor:'#2B3A6B',
+        fill:false,tension:.3,order:1,yAxisID:'y2',
+        datalabels:{display:ctx=>yoy[ctx.dataIndex]!=null,formatter:v=>v==null?'':v.toFixed(1)+'%',color:'#2B3A6B',font:{size:8},anchor:'end',align:'top',offset:2,clamp:true}
+      }
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>ctx.dataset.yAxisID==='y2'?` YoY: ${ctx.parsed.y?.toFixed(1)||'—'}%`:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)} tỷ đồng`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{position:'left',grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true},
+        y2:{position:'right',grid:{display:false},ticks:{font:{size:9},callback:v=>v==null?'':v.toFixed(1)+'%'}}
+      }
+    }
+  });
+}
+
+// Investment profit % — horizontal green bars
+function drawInvPct(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.filter(r=>r.investProfitPct!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu lãi tự doanh (%)');return;}
+  const pcts=s.map(r=>Math.abs(r.investProfitPct)>2?r.investProfitPct:r.investProfitPct*100);
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'Lãi tự doanh (%)',data:pcts,backgroundColor:'#3BAB65BB',borderColor:'#3BAB65',borderWidth:1,borderRadius:2,indexAxis:'y'}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},datalabels:{display:true,anchor:'end',align:'right',formatter:v=>v==null?'':v.toFixed(1)+'%',font:{size:9,weight:'600'},color:'#555',clamp:true,offset:2}},
+      scales:{x:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'},beginAtZero:true},y:{grid:{display:false},ticks:{font:{size:9}}}}
+    }
+  });
+}
+
+// ROA vs ROE bubble (size = totalAssets)
+function drawScatter(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.filter(r=>(r.roaMerge!=null||r.roa!=null)&&(r.roeMerge!=null||r.roe!=null)&&r.totalAssets>0);
+  if(!s.length){nodata(cv,'Không có dữ liệu ROA/ROE');return;}
+  const maxA=Math.max(...s.map(r=>r.totalAssets||1));
+  const ds=s.map(r=>{
+    const roa=r.roaMerge!=null?r.roaMerge:r.roa;
+    const roe=r.roeMerge!=null?r.roeMerge:r.roe;
+    const roa2=Math.abs(roa)>5?roa:roa*100;
+    const roe2=Math.abs(roe)>5?roe:roe*100;
+    const bR=Math.max(7,Math.min(32,Math.sqrt((r.totalAssets||1)/maxA)*32));
+    return {
+      label:r.ticker,
+      data:[{x:roe2,y:roa2,r:bR}],
+      backgroundColor:getTclr(r.ticker)+'99',
+      borderColor:getTclr(r.ticker),
+      borderWidth:2
+    };
+  });
+  charts[id]=new Chart(cv,{type:'bubble',data:{datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,formatter:(_,ctx)=>ctx.dataset.label,font:{size:9,weight:'700'},color:'#333',anchor:'center',align:'center'},
+        tooltip:{callbacks:{label:(ctx)=>{
+          const r=s.find(x=>x.ticker===ctx.dataset.label);
+          return ` ${ctx.dataset.label}: ROE=${ctx.parsed.x?.toFixed(1)}%  ROA=${ctx.parsed.y?.toFixed(1)}%  TTS=${r?fmt(r.totalAssets,0):''}`;
+        }}}
+      },
+      scales:{
+        x:{title:{display:true,text:'ROE (%)',font:{size:9}},grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'}},
+        y:{title:{display:true,text:'ROA (%)',font:{size:9}},grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+// COF chart
+function drawCOF(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  // Remap non-quarterly periods: 6T→Q2, 9T→Q3, Annual→Q4
+  const selPd=parseInt(document.getElementById('f-period').value)||5;
+  const selYr=parseInt(document.getElementById('f-year').value)||null;
+  const cofPd=selPd>=1&&selPd<=4?selPd:selPd===6?2:selPd===9?3:4;
+  let src=top10;
+  if(cofPd!==selPd&&D){
+    const tickers=top10.map(r=>r.ticker);
+    const yrs=top10.map(r=>r.year).filter(Boolean);
+    const maxY=selYr||(yrs.length?Math.max(...yrs):null);
+    const remapped=D.quarterly.filter(r=>r.year===maxY&&r.period===cofPd&&tickers.includes(r.ticker));
+    if(remapped.length) src=remapped;
+  }
+  const s=src.filter(r=>r.interestExpPct!=null||r.marginProfitPct!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu chi phí huy động');return;}
+  const cof=s.map(r=>r.interestExpPct!=null?(Math.abs(r.interestExpPct)>1?r.interestExpPct:r.interestExpPct*100):null);
+  const mg=s.map(r=>r.marginProfitPct!=null?(Math.abs(r.marginProfitPct)>1?r.marginProfitPct:r.marginProfitPct*100):null);
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[
+      {label:'Chi phí huy động (%/năm)',data:cof,backgroundColor:COLORS[4]+'BB',borderColor:COLORS[4],borderWidth:1,borderRadius:2,
+        datalabels:{display:ctx=>cof[ctx.dataIndex]!=null,formatter:v=>v!=null?v.toFixed(1)+'%':'',color:'#333',font:{size:8,weight:'600'},anchor:'end',align:'top',offset:2,clamp:true}},
+      {label:'Lãi suất cho vay margin (%/năm)',data:mg,backgroundColor:COLORS[0]+'BB',borderColor:COLORS[0],borderWidth:1,borderRadius:2,
+        datalabels:{display:ctx=>mg[ctx.dataIndex]!=null,formatter:v=>v!=null?v.toFixed(1)+'%':'',color:'#333',font:{size:8,weight:'600'},anchor:'end',align:'top',offset:2,clamp:true}}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2)||'—'}%`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'},beginAtZero:true}}
+    }
+  });
+}
+
+// Margin + VCSH quarterly trend
+function drawMarginVCSHQtr(id,quarterly){
+  dc(id);
+  const cv=document.getElementById(id);
+  const mItems=qAgg(quarterly,'margin',2018).slice(-20);
+  const eItems=qAgg(quarterly,'equity',2018).slice(-20);
+  if(!mItems.length){nodata(cv);return;}
+  const labels=mItems.map(x=>x.lbl);
+  const mVals=mItems.map(x=>x.v/1000);
+  const eVals=eItems.slice(-mItems.length).map(x=>x.v/1000);
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels,datasets:[
+      {label:'Dư nợ margin (nghìn tỷ)',data:mVals,backgroundColor:COLORS[0]+'CC',borderColor:COLORS[0],borderWidth:1,order:2},
+      {label:'Vốn chủ sở hữu (nghìn tỷ)',data:eVals,backgroundColor:COLORS[2]+'CC',borderColor:COLORS[2],borderWidth:1,order:2}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)} Nghìn tỷ đồng`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:14}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+' n.tỷ'},beginAtZero:true}}
+    }
+  });
+}
+
+// TTS + VCSH by company — green (TTS) + navy (VCSH) with value labels
+function drawTTSVCSH(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.totalAssets!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv);return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[
+      {label:'Tổng Tài Sản (tỷ đồng)',data:s.map(r=>r.totalAssets),backgroundColor:COLORS[0]+'BB',borderColor:COLORS[0],borderWidth:1,borderRadius:2,
+        datalabels:{display:ctx=>s[ctx.dataIndex]?.totalAssets>0,formatter:v=>Math.round(v).toLocaleString('vi-VN'),color:'#333',font:{size:7,weight:'600'},anchor:'end',align:'top',offset:1}
+      },
+      {label:'Vốn Chủ Sở Hữu (tỷ đồng)',data:s.map(r=>r.equity),backgroundColor:ACCENT+'BB',borderColor:ACCENT,borderWidth:1,borderRadius:2,
+        datalabels:{display:ctx=>s[ctx.dataIndex]?.equity>0,formatter:v=>Math.round(v||0).toLocaleString('vi-VN'),color:'#333',font:{size:7,weight:'600'},anchor:'end',align:'top',offset:1}
+      }
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true}}
+    }
+  });
+}
+
+// 100% stacked asset structure
+function drawAssetStruct(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.totalAssets&&r.totalAssets>0).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv);return;}
+  const labels=s.map(r=>r.ticker);
+  const pct=(arr,row)=>arr!=null&&row.totalAssets?arr/row.totalAssets*100:0;
+  const ds=[
+    {label:'Tiền & TĐ',data:s.map(r=>pct(r.cash,r)),backgroundColor:COLORS[0]+'CC',stack:'a'},
+    {label:'Đầu tư NH',data:s.map(r=>pct(r.stInv,r)),backgroundColor:COLORS[1]+'CC',stack:'a'},
+    {label:'Margin',data:s.map(r=>pct(r.margin,r)),backgroundColor:COLORS[2]+'CC',stack:'a'},
+    {label:'Khoản PT',data:s.map(r=>pct(r.receivables,r)),backgroundColor:COLORS[3]+'CC',stack:'a'},
+    {label:'Đầu tư DH',data:s.map(r=>pct(r.ltInv,r)),backgroundColor:COLORS[4]+'CC',stack:'a'},
+    {label:'TSCD',data:s.map(r=>pct(r.fixedAssets,r)),backgroundColor:COLORS[5]+'CC',stack:'a'},
+    {label:'Khác',data:s.map(r=>pct(r.otherAssets,r)),backgroundColor:_KCLR+'CC',stack:'a'},
+  ];
+  charts[id]=pct100Cfg(labels,ds,id);
+}
+
+// 100% stacked liability structure
+function drawLiabStruct(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.totalAssets&&r.totalAssets>0).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv);return;}
+  const labels=s.map(r=>r.ticker);
+  const pct=(val,row)=>val!=null&&row.totalAssets?val/row.totalAssets*100:0;
+  const ds=[
+    {label:'Vốn chủ SH',data:s.map(r=>pct(r.equity,r)),backgroundColor:COLORS[0]+'CC',stack:'l'},
+    {label:'Nợ ngắn hạn',data:s.map(r=>pct(r.stDebt,r)),backgroundColor:COLORS[1]+'CC',stack:'l'},
+    {label:'Nợ dài hạn',data:s.map(r=>pct(r.ltDebt,r)),backgroundColor:COLORS[2]+'CC',stack:'l'},
+    {label:'Nợ khác',data:s.map(r=>pct(r.otherLiab,r)),backgroundColor:COLORS[4]+'CC',stack:'l'},
+  ];
+  charts[id]=pct100Cfg(labels,ds,id);
+}
+
+function pct100Cfg(labels,ds,id){
+  const cv=document.getElementById(id);
+  return new Chart(cv,{type:'bar',data:{labels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:4,font:{size:9}}},
+        datalabels:{
+          display:ctx=>Math.abs(ctx.dataset.data[ctx.dataIndex]||0)>=5,
+          formatter:v=>v!=null?v.toFixed(1)+'%':'',
+          color:'#fff',font:{size:7,weight:'bold'},
+          anchor:'center',align:'center'
+        },
+        tooltip:{mode:'index',callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)||'0'}%`}}
+      },
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{stacked:true,max:100,grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+// D/E ratio
+function drawDE(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.de!=null&&r.de>0).sort((a,b)=>(b.de||0)-(a.de||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu D/E');return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'D/E',data:s.map(r=>r.de),
+      backgroundColor:ACCENT+'BB',borderColor:ACCENT,borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(1),font:{size:9,weight:'600'},color:'#555'},
+        tooltip:{callbacks:{label:(ctx)=>` D/E: ${ctx.parsed.y?.toFixed(2)}x`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+// Margin / VCSH
+function drawMarginVCSH(id,top){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top.filter(r=>r.margin!=null&&r.equity!=null&&r.equity>0).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu');return;}
+  const ratios=s.map(r=>r.margin/r.equity);
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'Margin/VCSH',data:ratios,
+      backgroundColor:'#3BAB65BB',borderColor:'#3BAB65',borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(1),font:{size:9,weight:'600'},color:'#555'},
+        tooltip:{callbacks:{label:(ctx)=>` Margin/VCSH: ${ctx.parsed.y?.toFixed(2)}x`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+// LNTT per employee combo
+function drawLnttEmp(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.filter(r=>r.lnttTrail!=null||r.pbt!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu LNTT');return;}
+  const lntt=s.map(r=>r.lnttTrail!=null?r.lnttTrail:r.pbt);
+  const perStaff=s.map(r=>r.lnttPerStaff!=null?r.lnttPerStaff:(r.pbtPerStaff!=null?r.pbtPerStaff:null));
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[
+      {type:'bar',label:'LNTT (tỷ)',data:lntt,backgroundColor:s.map(r=>getTclr(r.ticker)+'BB'),borderColor:s.map(r=>getTclr(r.ticker)),borderWidth:1,order:2,yAxisID:'y'},
+      {type:'line',label:'LNTT/NV (tỷ/người)',data:perStaff,borderColor:ACCENT2,borderWidth:2,pointRadius:4,pointBackgroundColor:ACCENT2,fill:false,tension:.3,order:1,yAxisID:'y2',datalabels:{display:false}}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:6,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>ctx.dataset.yAxisID==='y2'?` LNTT/NV: ${ctx.parsed.y?.toFixed(3)}`:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{position:'left',grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true},
+        y2:{position:'right',grid:{display:false},ticks:{font:{size:9},callback:v=>v==null?'':v.toFixed(3)}}
+      }
+    }
+  });
+}
+
+// CIR
+function drawCIR(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.filter(r=>r.cirTrail!=null||r.cirCal!=null).sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(!s.length){nodata(cv,'Không có dữ liệu CIR');return;}
+  const cirs=s.map(r=>{
+    const v=r.cirTrail!=null?r.cirTrail:r.cirCal;
+    return Math.abs(v)>5?v:v*100;
+  });
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'CIR (%)',data:cirs,
+      backgroundColor:cirs.map(v=>(v||0)>70?COLORS[3]+'BB':ACCENT+'BB'),
+      borderColor:cirs.map(v=>(v||0)>70?COLORS[3]:ACCENT),borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(1)+'%',font:{size:9,weight:'600'},color:'#555'},
+        tooltip:{callbacks:{label:(ctx)=>` CIR: ${ctx.parsed.y?.toFixed(1)}%`}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'},beginAtZero:true}}
+    }
+  });
+}
+
+// P/E — TCA data (fallback to Excel if ticker not in TCA)
+function drawPE(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.map(r=>{
+    const t=TCA_MARKET.find(x=>x.ticker===r.ticker);
+    const pe=t&&t.pe>0?t.pe:(r.pe&&r.pe>0&&r.pe<300?r.pe:null);
+    return pe!=null?{ticker:r.ticker,pe,fromTca:!!(t&&t.pe>0)}:null;
+  }).filter(Boolean);
+  if(!s.length){nodata(cv,'Không có dữ liệu P/E');return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'P/E (TCA)',data:s.map(r=>r.pe),
+      backgroundColor:s.map(r=>getTclr(r.ticker)+'BB'),borderColor:s.map(r=>getTclr(r.ticker)),borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(1)+'x',font:{size:9,weight:'600'},color:'#555',clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>{const r=s[ctx.dataIndex];return ` P/E: ${ctx.parsed.y?.toFixed(1)}x${r.fromTca?' (TCA)':' (Excel)'}`;}}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+// P/B — TCA data (fallback to Excel if ticker not in TCA)
+function drawPB(id,top10){
+  dc(id);
+  const cv=document.getElementById(id);
+  const s=top10.map(r=>{
+    const t=TCA_MARKET.find(x=>x.ticker===r.ticker);
+    const pb=t&&t.pb>0?t.pb:(r.pb&&r.pb>0&&r.pb<50?r.pb:null);
+    return pb!=null?{ticker:r.ticker,pb,fromTca:!!(t&&t.pb>0)}:null;
+  }).filter(Boolean);
+  if(!s.length){nodata(cv,'Không có dữ liệu P/B');return;}
+  charts[id]=new Chart(cv,{type:'bar',
+    data:{labels:s.map(r=>r.ticker),datasets:[{label:'P/B (TCA)',data:s.map(r=>r.pb),
+      backgroundColor:s.map(r=>getTclr(r.ticker)+'BB'),borderColor:s.map(r=>getTclr(r.ticker)),borderWidth:1,borderRadius:2}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v==null?'':v.toFixed(2)+'x',font:{size:9,weight:'600'},color:'#555',clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>{const r=s[ctx.dataIndex];return ` P/B: ${ctx.parsed.y?.toFixed(2)}x${r.fromTca?' (TCA)':' (Excel)'}`;}}}
+      },
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'x'},beginAtZero:true}}
+    }
+  });
+}
+
+// ─── HUY ĐỘNG VỐN NƯỚC NGOÀI — multi-year, latest period per year (year>2022) ─
+function drawHmtdChart(hmtdData){
+  dc('c-hmtd');
+  const cv=document.getElementById('c-hmtd');
+  if(!hmtdData||!hmtdData.length){nodata(cv,'Không có dữ liệu Hạn mức tín dụng nước ngoài');return;}
+  const years=[...new Set(hmtdData.map(r=>r.year).filter(y=>y&&y>2022))].sort((a,b)=>a-b);
+  if(!years.length){nodata(cv,'Không có dữ liệu sau năm 2022');return;}
+
+  // Build equity lookup from Template data (ticker+year → latest equity)
+  const eqMap={};
+  if(D&&D.allRows){
+    D.allRows.forEach(r=>{
+      if(!r.equity) return;
+      const k=r.ticker+'_'+r.year;
+      if(!eqMap[k]||r.period>(eqMap[k].period||0)) eqMap[k]={equity:r.equity,period:r.period||0};
+    });
+  }
+
+  // For each year: latest period, aggregate by ticker
+  const yearData={};
+  years.forEach(yr=>{
+    const yRows=hmtdData.filter(r=>r.year===yr);
+    const maxPd=Math.max(...yRows.map(r=>r.period).filter(Boolean));
+    const pRows=yRows.filter(r=>r.period===maxPd);
+    const byT={};
+    pRows.forEach(r=>{if(!byT[r.ticker])byT[r.ticker]=0; byT[r.ticker]+=(r.value||0);});
+    yearData[yr]=byT;
+  });
+
+  // Top tickers by cumulative value
+  const allTk=[...new Set(years.flatMap(yr=>Object.keys(yearData[yr]||{})))];
+  const totals=allTk.map(t=>({t,v:years.reduce((s,yr)=>s+(yearData[yr]?.[t]||0),0)}));
+  totals.sort((a,b)=>b.v-a.v);
+  const topTk=totals.slice(0,10).map(x=>x.t).sort();
+  if(!topTk.length){nodata(cv,'Không có dữ liệu hạn mức');return;}
+
+  // Build flat list: year × ticker (sorted year asc, ticker alpha)
+  const flat=[];
+  years.forEach(yr=>{
+    topTk.forEach(tk=>{
+      const val=yearData[yr]?.[tk]||0;
+      const eq=eqMap[tk+'_'+yr]?.equity||null;
+      // ratio: value (M USD) × 25,000 VND/USD / 1,000,000 (to tỷ VND) = value×0.025; then /equity*100
+      const ratio=(val&&eq&&eq>0)?(val*25/eq*100):null;
+      flat.push({year:yr,ticker:tk,value:val,ratio});
+    });
+  });
+
+  const xLabels=flat.map(r=>r.ticker);
+  const barColors=flat.map(r=>getTclr(r.ticker)+'BB');
+  const barBorders=flat.map(r=>getTclr(r.ticker));
+
+  // Year separator plugin
+  const yearStarts={};
+  years.forEach(yr=>{yearStarts[yr]=flat.findIndex(r=>r.year===yr);});
+  const sepPlugin={id:'hmtdSep',afterDraw(chart){
+    const {ctx,scales:{x,y}}=chart;
+    if(!x||!y) return;
+    ctx.save();
+    years.forEach((yr,yi)=>{
+      const si=yearStarts[yr];
+      // vertical separator line
+      if(si>0){
+        const px=x.getPixelForValue(si-0.5);
+        ctx.beginPath();ctx.moveTo(px,y.top);ctx.lineTo(px,y.bottom+22);
+        ctx.strokeStyle='#bbb';ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+      }
+      // year label below axis
+      const ei=yi<years.length-1?yearStarts[years[yi+1]]-1:flat.length-1;
+      const mx=(si+ei)/2;
+      const px2=x.getPixelForValue(mx);
+      ctx.fillStyle='#444';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';
+      ctx.fillText(String(yr),px2,y.bottom+20);
+    });
+    ctx.restore();
+  }};
+
+  document.getElementById('s-hmtd').textContent=`Triệu USD | cột: hạn mức vay NN | chấm: Vay NN/VCSH (%) | ${years[0]}–${years[years.length-1]}`;
+  charts['c-hmtd']=new Chart(cv,{
+    data:{
+      labels:xLabels,
+      datasets:[
+        {type:'bar',label:'Vay nước ngoài (triệu USD)',
+          data:flat.map(r=>r.value),
+          backgroundColor:barColors,borderColor:barBorders,borderWidth:1,borderRadius:2,
+          yAxisID:'y',
+          datalabels:{
+            display:ctx=>(flat[ctx.dataIndex]?.value||0)>0,
+            formatter:(v,ctx)=>v>0?Math.round(v):'',
+            color:'#333',font:{size:7,weight:'bold'},anchor:'end',align:'top',offset:1
+          }
+        },
+        {type:'line',label:'Vay NN/VCSH (%)',
+          data:flat.map(r=>r.ratio),
+          backgroundColor:'#444',borderColor:'#444',
+          pointRadius:4,pointStyle:'circle',showLine:false,spanGaps:false,
+          yAxisID:'y2',
+          datalabels:{
+            display:ctx=>flat[ctx.dataIndex]?.ratio!=null,
+            formatter:v=>v!=null?v.toFixed(1)+'%':'',
+            color:'#333',font:{size:7},anchor:'end',align:'top',offset:2
+          }
+        }
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      layout:{padding:{bottom:26}},
+      plugins:{
+        legend:{display:true,position:'top',labels:{boxWidth:10,boxHeight:10,padding:10,font:{size:9}}},
+        datalabels:{display:false},
+        tooltip:{callbacks:{
+          title:items=>`${flat[items[0]?.dataIndex]?.ticker||''} ${flat[items[0]?.dataIndex]?.year||''}`,
+          label:ctx=>{
+            if(ctx.datasetIndex===0) return ` Vay NN: ${ctx.parsed.y?.toFixed(1)} M USD`;
+            return ` Vay/VCSH: ${ctx.parsed.y?.toFixed(1)}%`;
+          }
+        }}
+      },
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:8},maxRotation:60}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'M'},beginAtZero:true,
+          title:{display:true,text:'Triệu USD',font:{size:9}}},
+        y2:{type:'linear',position:'right',grid:{display:false},
+          ticks:{font:{size:9},callback:v=>v+'%'},
+          title:{display:true,text:'Vay/VCSH (%)',font:{size:9}}}
+      }
+    },
+    plugins:[sepPlugin]
+  });
+}
+
+// ─── TREEMAP: VỐN HÓA / QUY MÔ TOÀN NGÀNH ──────────────────────────────────
+function drawTreemap(latest){
+  dc('c-treemap');
+  const cv=document.getElementById('c-treemap');
+  if(!cv) return;
+
+  // Build combined dataset: TCA market cap for listed + TTS for unlisted
+  const tcaMap={};
+  TCA_MARKET.forEach(t=>{tcaMap[t.ticker]=t;});
+
+  const combined=[];
+  // Listed tickers (TCA market cap, more accurate)
+  TCA_MARKET.forEach(t=>{
+    combined.push({g:t.ticker,v:t.cap,listed:true,note:'Vốn hóa'});
+  });
+  // Unlisted tickers from loaded Excel data
+  if(latest&&latest.length){
+    latest.forEach(r=>{
+      if(!tcaMap[r.ticker]&&r.totalAssets>0){
+        combined.push({g:r.ticker,v:Math.round(r.totalAssets),listed:false,note:'Tổng tài sản'});
+      }
+    });
+  }
+  combined.sort((a,b)=>b.v-a.v);
+
+  charts['c-treemap']=new Chart(cv,{
+    type:'treemap',
+    data:{datasets:[{
+      label:'Quy mô CTCK',
+      tree:combined,
+      key:'v',groups:['g'],spacing:2,borderWidth:1,
+      borderColor:ctx=>{const d=ctx.raw;return d?.g?getTclr(d.g):'#ccc';},
+      backgroundColor:ctx=>{
+        const d=ctx.raw;
+        if(!d?.g) return '#ccc';
+        return getTclr(d.g)+(d.listed?'D0':'80'); // listed: opaque, unlisted: semi-transparent
+      },
+      labels:{
+        display:true,
+        formatter(ctx){
+          const d=ctx.raw;
+          if(!d?.g) return '';
+          const vStr=Math.round(d.v).toLocaleString('vi-VN');
+          return [d.g,vStr];
+        },
+        color:['#fff','rgba(255,255,255,0.82)'],
+        font:[{size:12,weight:'bold'},{size:8}],
+        position:'middle',align:'center'
+      }
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        datalabels:{display:false},
+        tooltip:{callbacks:{
+          title:items=>{const d=items[0]?.raw;return d?.g||(d?.g||'');},
+          label:item=>{
+            const d=item.raw;
+            const suffix=d.listed?'':' (proxy TTS)';
+            return ` ${d.note}: ${(d.v||0).toLocaleString('vi-VN')} tỷ${suffix}`;
+          }
+        }}
+      }
+    }
+  });
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+function fillTable(data){
+  rawTbl=[...data];
+  renderTable(rawTbl);
+}
+
+function renderTable(data){
+  const sortKey=document.getElementById('tbl-sort').value;
+  const sortMap={tts:'totalAssets',lnst:'npat',dt:'opRevenue',roe:'roe',pe:'pe'};
+  const sk=sortMap[sortKey]||'totalAssets';
+  const sorted=[...data].sort((a,b)=>(b[sk]||0)-(a[sk]||0));
+  const tbody=document.getElementById('tbl-body');
+  tbody.innerHTML='';
+  sorted.forEach((r,i)=>{
+    const roe=r.roe!=null?(Math.abs(r.roe)>5?r.roe:r.roe*100):null;
+    const roa=r.roa!=null?(Math.abs(r.roa)>5?r.roa:r.roa*100):null;
+    const cir=r.cirTrail!=null?(Math.abs(r.cirTrail)>5?r.cirTrail:r.cirTrail*100):(r.cirCal!=null?(Math.abs(r.cirCal)>5?r.cirCal:r.cirCal*100):null);
+    tbody.insertAdjacentHTML('beforeend',`<tr>
+      <td style="text-align:center;color:var(--muted)">${i+1}</td>
+      <td style="text-align:left;font-weight:700;color:var(--accent)">${r.ticker}</td>
+      <td style="text-align:left;color:var(--muted)">${r.company||''}</td>
+      <td>${r.totalAssets!=null?fmt(r.totalAssets,0):'—'}</td>
+      <td>${r.equity!=null?fmt(r.equity,0):'—'}</td>
+      <td>${r.charterCap!=null?fmt(r.charterCap,0):'—'}</td>
+      <td>${r.opRevenue!=null?fmt(r.opRevenue,0):'—'}</td>
+      <td>${r.opProfit!=null?fmt(r.opProfit,0):'—'}</td>
+      <td>${r.npat!=null?fmt(r.npat,0):'—'}</td>
+      <td>${r.margin!=null?fmt(r.margin,0):'—'}</td>
+      <td class="${roe!=null?(roe>=0?'pos':'neg'):''}">${roe!=null?roe.toFixed(1)+'%':'—'}</td>
+      <td class="${roa!=null?(roa>=0?'pos':'neg'):''}">${roa!=null?roa.toFixed(1)+'%':'—'}</td>
+      <td>${r.de!=null?r.de.toFixed(2)+'x':'—'}</td>
+      <td>${r.pe!=null&&r.pe>0&&r.pe<300?r.pe.toFixed(1)+'x':'—'}</td>
+      <td>${r.pb!=null&&r.pb>0&&r.pb<100?r.pb.toFixed(2)+'x':'—'}</td>
+      <td>${cir!=null?cir.toFixed(1)+'%':'—'}</td>
+      <td>${r.employees!=null?Math.round(r.employees).toLocaleString():'—'}</td>
+    </tr>`);
+  });
+  document.getElementById('tbl-info').textContent=`${sorted.length} công ty`;
+}
+
+function filterTbl(){
+  const q=document.getElementById('tbl-search').value.toLowerCase();
+  const filtered=rawTbl.filter(r=>r.ticker.toLowerCase().includes(q)||(r.company||'').toLowerCase().includes(q));
+  renderTable(filtered);
+}
+
+function sortTbl(){ renderTable(rawTbl); }
+
+// ─── TAB / PAGE NAVIGATION ───────────────────────────────────────────────────
+let activeTab='dash';
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${tab}"]`)?.classList.add('active');
+  ['dash','page-lon','page-vua','page-nho','page-profile'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.remove('show');
+  });
+  const target=tab==='dash'?'dash':'page-'+tab;
+  document.getElementById(target)?.classList.add('show');
+  activeTab=tab;
+  if(!D) return;
+  if(tab==='lon'||tab==='vua'||tab==='nho') drawTierPage(tab);
+  else if(tab==='profile'){populateProfileSelect();drawProfile();}
+}
+
+// ─── TIER PAGES ──────────────────────────────────────────────────────────────
+function getGroupByTier(latest,tier){
+  const s=[...latest].sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  if(tier==='lon') return s.slice(0,10);
+  if(tier==='vua') return s.slice(10,20);
+  return s.slice(20);
+}
+
+function updateTierKPI(pfx,grp){
+  const tts=grp.reduce((s,r)=>s+(r.totalAssets||0),0);
+  const lnst=grp.reduce((s,r)=>s+(r.npat||0),0);
+  const toP=v=>v!=null?Math.abs(v)>5?v:v*100:null;
+  const roes=grp.map(r=>toP(r.roeMerge!=null?r.roeMerge:r.roe)).filter(v=>v!=null);
+  const roas=grp.map(r=>toP(r.roaMerge!=null?r.roaMerge:r.roa)).filter(v=>v!=null);
+  const roeAvg=roes.length?roes.reduce((a,b)=>a+b,0)/roes.length:null;
+  const roaAvg=roas.length?roas.reduce((a,b)=>a+b,0)/roas.length:null;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set(`kt-${pfx}-cnt`,grp.length);
+  set(`kt-${pfx}-tts`,fmt(tts,0));
+  set(`kt-${pfx}-lnst`,fmt(lnst,0));
+  set(`kt-${pfx}-roe`,roeAvg!=null?roeAvg.toFixed(1)+'%':'—');
+  set(`kt-${pfx}-roa`,'ROA avg: '+(roaAvg!=null?roaAvg.toFixed(1)+'%':'—'));
+}
+
+function drawTierPage(tier){
+  if(!D) return;
+  const grp=getGroupByTier(getSelectedLatest(D),tier);
+  if(!grp.length) return;
+  updateTierKPI(tier,grp);
+  drawTTSVCSH(`c-${tier}-tts`,grp);
+  drawRevStack(`c-${tier}-rev`,grp);
+  drawLnStack(`c-${tier}-ln`,grp);
+  drawScatter(`c-${tier}-bubble`,grp);
+  drawLnstCo(`c-${tier}-lnst`,grp);
+  drawCOF(`c-${tier}-cof`,grp);
+  drawAssetStruct(`c-${tier}-asset`,grp);
+  drawCIR(`c-${tier}-cir`,grp);
+}
+
+// ─── PROFILE PAGE ─────────────────────────────────────────────────────────────
+function populateProfileSelect(){
+  if(!D) return;
+  const sel=document.getElementById('p-ticker');
+  const cur=sel.value;
+  const latest=getSelectedLatest(D);
+  const sorted=[...latest].sort((a,b)=>(b.totalAssets||0)-(a.totalAssets||0));
+  sel.innerHTML='<option value="">-- Chọn mã CK --</option>';
+  sorted.forEach((r,i)=>{
+    const o=document.createElement('option');
+    o.value=r.ticker;
+    o.textContent=`${String(i+1).padStart(2,'0')}. ${r.ticker} — ${r.company||''}`;
+    if(r.ticker===cur) o.selected=true;
+    sel.appendChild(o);
+  });
+}
+
+function drawProfile(){
+  const ticker=document.getElementById('p-ticker').value;
+  const proCharts=document.getElementById('pro-charts');
+  const proKpi=document.getElementById('pro-kpi');
+  const proEmpty=document.getElementById('pro-empty');
+  if(!ticker||!D){
+    if(proCharts)proCharts.style.display='none';
+    if(proKpi)proKpi.style.display='none';
+    if(proEmpty)proEmpty.style.display='';
+    return;
+  }
+  if(proCharts)proCharts.style.display='';
+  if(proKpi)proKpi.style.display='grid';
+  if(proEmpty)proEmpty.style.display='none';
+
+  // All quarterly rows for this ticker, last 20 quarters
+  const allQ=D.allRows.filter(r=>r.ticker===ticker&&r.period>=1&&r.period<=4)
+    .sort((a,b)=>a.year!==b.year?a.year-b.year:a.period-b.period).slice(-20);
+
+  // Latest row for KPIs (prefer selected filter, fallback to most recent)
+  const latestRow=getSelectedLatest(D).find(r=>r.ticker===ticker)||
+    D.allRows.filter(r=>r.ticker===ticker)
+    .sort((a,b)=>a.year!==b.year?b.year-a.year:b.period-a.period)[0];
+
+  if(latestRow){
+    document.getElementById('p-company').textContent=latestRow.company||'';
+    document.getElementById('p-tts').textContent=latestRow.totalAssets!=null?fmt(latestRow.totalAssets,0):'—';
+    document.getElementById('p-tts-s').textContent=(latestRow.periodLabel||'')+'  tỷ đồng';
+    document.getElementById('p-vcsh').textContent=latestRow.equity!=null?fmt(latestRow.equity,0):'—';
+    document.getElementById('p-lnst').textContent=latestRow.npat!=null?fmt(latestRow.npat,0):'—';
+    document.getElementById('p-lnst-s').textContent='tỷ đồng | '+(latestRow.periodLabel||'');
+    const toP=v=>v!=null?Math.abs(v)>5?v:v*100:null;
+    const roeV=toP(latestRow.roeMerge!=null?latestRow.roeMerge:latestRow.roe);
+    const roaV=toP(latestRow.roaMerge!=null?latestRow.roaMerge:latestRow.roa);
+    document.getElementById('p-roe').textContent=roeV!=null?roeV.toFixed(1)+'%':'—';
+    document.getElementById('p-roe-s').textContent='ROE | ROA: '+(roaV!=null?roaV.toFixed(1)+'%':'—');
+    const cirV=latestRow.cirTrail!=null?Math.abs(latestRow.cirTrail)>5?latestRow.cirTrail:latestRow.cirTrail*100:
+               (latestRow.cirCal!=null?Math.abs(latestRow.cirCal)>5?latestRow.cirCal:latestRow.cirCal*100:null);
+    document.getElementById('p-cir').textContent=cirV!=null?cirV.toFixed(1)+'%':'—';
+    document.getElementById('p-cir-s').textContent='CIR | D/E: '+(latestRow.de!=null?latestRow.de.toFixed(2)+'x':'—');
+  }
+
+  if(!allQ.length){
+    ['c-pro-tts','c-pro-pl','c-pro-rev','c-pro-roe','c-pro-margin','c-pro-cir'].forEach(id=>{
+      dc(id);nodata(document.getElementById(id),'Không có dữ liệu hàng quý cho '+ticker);
+    });
+    return;
+  }
+
+  const xLabels=allQ.map(r=>r.periodLabel||`Q${r.period}/${r.year}`);
+  const tc=getTclr(ticker);
+
+  // ── Chart 1: TTS + VCSH trend
+  dc('c-pro-tts');
+  charts['c-pro-tts']=new Chart(document.getElementById('c-pro-tts'),{type:'line',
+    data:{labels:xLabels,datasets:[
+      {label:'Tổng tài sản',data:allQ.map(r=>r.totalAssets),borderColor:COLORS[0],backgroundColor:COLORS[0]+'18',borderWidth:2,fill:true,tension:.35,pointRadius:2,yAxisID:'y'},
+      {label:'VCSH',data:allQ.map(r=>r.equity),borderColor:ACCENT,backgroundColor:ACCENT+'18',borderWidth:2,fill:true,tension:.35,pointRadius:2,yAxisID:'y'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,0)}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:false}}
+    }
+  });
+
+  // ── Chart 2: Revenue + LNST quarterly bars
+  dc('c-pro-pl');
+  const yoyDT=allQ.map((r,i)=>{if(i<4)return null;const p=allQ[i-4];return p&&p.opRevenue&&p.opRevenue!==0?(r.opRevenue-p.opRevenue)/Math.abs(p.opRevenue)*100:null;});
+  charts['c-pro-pl']=new Chart(document.getElementById('c-pro-pl'),{type:'bar',
+    data:{labels:xLabels,datasets:[
+      {type:'bar',label:'Doanh thu HĐ',data:allQ.map(r=>r.opRevenue),backgroundColor:COLORS[0]+'CC',borderColor:COLORS[0],borderWidth:1,borderRadius:2,order:2,yAxisID:'y'},
+      {type:'bar',label:'LNST',data:allQ.map(r=>r.npat),backgroundColor:ACCENT2+'CC',borderColor:ACCENT2,borderWidth:1,borderRadius:2,order:2,yAxisID:'y'},
+      {type:'line',label:'DT YoY (%)',data:yoyDT,borderColor:'#2B3A6B',borderWidth:1.5,pointRadius:2,fill:false,tension:.3,order:1,yAxisID:'y2',datalabels:{display:false}}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>ctx.dataset.yAxisID==='y2'?` YoY: ${ctx.parsed.y?.toFixed(1)||'—'}%`:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{position:'left',grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true},
+        y2:{position:'right',grid:{display:false},ticks:{font:{size:9},callback:v=>v==null?'':v.toFixed(1)+'%'}}
+      }
+    }
+  });
+
+  // ── Chart 3: Revenue structure quarterly
+  dc('c-pro-rev');
+  charts['c-pro-rev']=new Chart(document.getElementById('c-pro-rev'),{type:'bar',
+    data:{labels:xLabels,datasets:[
+      {label:'Tự doanh',data:allQ.map(r=>r.investRevenue||0),backgroundColor:COLORS[0]+'CC',stack:'r'},
+      {label:'Margin',data:allQ.map(r=>r.marginInterest||0),backgroundColor:COLORS[1]+'CC',stack:'r'},
+      {label:'Môi giới',data:allQ.map(r=>r.brokerRev||0),backgroundColor:COLORS[2]+'CC',stack:'r'},
+      {label:'Tư vấn',data:allQ.map(r=>r.advisoryRev||0),backgroundColor:COLORS[3]+'CC',stack:'r'},
+      {label:'Lưu ký',data:allQ.map(r=>r.custodianRev||0),backgroundColor:COLORS[4]+'CC',stack:'r'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},datalabels:{display:false},
+        tooltip:{mode:'index',callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,1)}`}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{stacked:true,grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true}}
+    }
+  });
+
+  // ── Chart 4: ROE + ROA trailing quarterly
+  dc('c-pro-roe');
+  const toP=v=>v!=null?Math.abs(v)>5?v:v*100:null;
+  const roeArr=allQ.map(r=>toP(r.roeMerge!=null?r.roeMerge:r.roe));
+  const roaArr=allQ.map(r=>toP(r.roaMerge!=null?r.roaMerge:r.roa));
+  charts['c-pro-roe']=new Chart(document.getElementById('c-pro-roe'),{type:'line',
+    data:{labels:xLabels,datasets:[
+      {label:'ROE (%)',data:roeArr,borderColor:COLORS[0],backgroundColor:COLORS[0]+'18',borderWidth:2,fill:false,tension:.35,pointRadius:3},
+      {label:'ROA (%)',data:roaArr,borderColor:ACCENT,backgroundColor:ACCENT+'18',borderWidth:2,fill:false,tension:.35,pointRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',align:'start',labels:{boxWidth:9,boxHeight:9,padding:8,font:{size:9}}},
+        datalabels:{display:true,formatter:v=>v!=null?v.toFixed(1)+'%':'',font:{size:8},color:'#555',anchor:'end',align:'top',offset:2,clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(1)||'—'}%`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'}}
+      }
+    }
+  });
+
+  // ── Chart 5: Margin trend + COF
+  dc('c-pro-margin');
+  const cofArr=allQ.map(r=>r.interestExpPct!=null?Math.abs(r.interestExpPct)>1?r.interestExpPct:r.interestExpPct*100:null);
+  const mgrArr=allQ.map(r=>r.marginProfitPct!=null?Math.abs(r.marginProfitPct)>1?r.marginProfitPct:r.marginProfitPct*100:null);
+  charts['c-pro-margin']=new Chart(document.getElementById('c-pro-margin'),{type:'bar',
+    data:{labels:xLabels,datasets:[
+      {type:'bar',label:'Dư nợ margin (tỷ)',data:allQ.map(r=>r.margin),backgroundColor:COLORS[0]+'CC',borderColor:COLORS[0],borderWidth:1,order:2,yAxisID:'y'},
+      {type:'line',label:'Chi phí HD (%)',data:cofArr,borderColor:COLORS[4],borderWidth:2,pointRadius:2,fill:false,tension:.3,order:1,yAxisID:'y2',datalabels:{display:false}},
+      {type:'line',label:'Lãi margin (%)',data:mgrArr,borderColor:COLORS[0],borderWidth:2,pointRadius:2,fill:false,tension:.3,order:1,yAxisID:'y2',datalabels:{display:false}}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:9,boxHeight:9,padding:5,font:{size:9}}},datalabels:{display:false},
+        tooltip:{callbacks:{label:(ctx)=>ctx.dataset.yAxisID==='y2'?` ${ctx.dataset.label}: ${ctx.parsed.y?.toFixed(2)||'—'}%`:` ${ctx.dataset.label}: ${fmt(ctx.parsed.y,0)}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{position:'left',grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>fmts(v)},beginAtZero:true},
+        y2:{position:'right',grid:{display:false},ticks:{font:{size:9},callback:v=>v+'%'}}
+      }
+    }
+  });
+
+  // ── Chart 6: CIR quarterly
+  dc('c-pro-cir');
+  const cirArr=allQ.map(r=>{const v=r.cirTrail!=null?r.cirTrail:r.cirCal;return v!=null?Math.abs(v)>5?v:v*100:null;});
+  charts['c-pro-cir']=new Chart(document.getElementById('c-pro-cir'),{type:'line',
+    data:{labels:xLabels,datasets:[{
+      label:'CIR (%)',data:cirArr,borderWidth:2,fill:true,tension:.35,pointRadius:3,
+      borderColor:tc,backgroundColor:tc+'22',
+      pointBackgroundColor:cirArr.map(v=>v!=null&&v>70?COLORS[3]:tc)
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        datalabels:{display:true,formatter:v=>v!=null?v.toFixed(1)+'%':'',font:{size:8},color:'#555',anchor:'end',align:'top',offset:2,clamp:true},
+        tooltip:{callbacks:{label:(ctx)=>` CIR: ${ctx.parsed.y?.toFixed(1)||'—'}%`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{grid:{color:'#eee'},ticks:{font:{size:9},callback:v=>v+'%'},beginAtZero:true}
+      }
+    }
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+setupDnD();
+</script>
+</body>
+</html>
